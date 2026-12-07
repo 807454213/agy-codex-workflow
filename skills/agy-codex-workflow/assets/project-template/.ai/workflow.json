@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "workflow_version": "2.0.0",
+  "project_name": "{{PROJECT_NAME}}",
+  "default_permission_mode": "{{PERMISSION_MODE}}",
+  "review_permission_mode": "read-only",
+  "default_tier": "standard",
+  "tiers": {
+    "fast": {
+      "model": "",
+      "reasoning_effort": "low"
+    },
+    "standard": {
+      "model": "",
+      "reasoning_effort": "medium"
+    },
+    "deep": {
+      "model": "",
+      "reasoning_effort": "high"
+    },
+    "ultra": {
+      "model": "",
+      "reasoning_effort": "ultra"
+    }
+  },
+  "default_worktree": false,
+  "default_timeout_seconds": 600,
+  "max_rework_attempts": 2,
+  "inline_brief_max_bytes": 4096,
+  "default_forbidden_paths": [
+    ".env*",
+    "**/.env*",
+    "GEMINI.md",
+    "AGENTS.md",
+    ".ai/brief.md",
+    ".ai/plan.md",
+    ".ai/review.md",
+    ".ai/decisions.md",
+    ".ai/workflow.json",
+    ".ai/tasks/**"
+  ],
+  "default_verify_commands": []
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CodexTaskResult",
+  "description": "Structured delivery report returned by Codex after executing or resuming a task card.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id",
+    "status",
+    "summary",
+    "files_changed",
+    "checks_run",
+    "out_of_scope_requests",
+    "risks_and_notes",
+    "next_steps"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "description": "Task card identifier, e.g. TASK-001."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["done", "blocked", "needs_input", "partial"],
+      "description": "Execution outcome. Note: 'done' means ready for Antigravity review, not final acceptance."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Concise summary of what was implemented or why execution stopped."
+    },
+    "files_changed": {
+      "type": "array",
+      "description": "List of files created, modified, deleted, or renamed by Codex during this run.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "action", "reason"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Repository-relative POSIX path."
+          },
+          "action": {
+            "type": "string",
+            "enum": ["created", "modified", "deleted", "renamed"]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checks_run": {
+      "type": "array",
+      "description": "Verification commands executed and their real results.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "passed", "summary"],
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "out_of_scope_requests": {
+      "type": "array",
+      "description": "Files or directories outside allowed_paths (or inside forbidden_paths) that need modification; report instead of editing.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "risks_and_notes": {
+      "type": "array",
+      "description": "Edge cases, assumptions, tech debt, or ADR concerns for Antigravity to inspect.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "description": "Recommended review checks or follow-up actions.",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
