@@ -1,112 +1,97 @@
 ---
 name: agy-codex-workflow
 description: >-
-  Antigravity-lead, Codex-executor dual-agent development workflow using .ai/
-  task cards and a single pure-Python CLI (scripts/wf.py wrapping codex exec,
-  resume, review). Activate only when setting up or running .ai/ task cards,
-  dispatching or resuming Codex execution, accepting/rejecting task diffs, or
-  checking workflow status.
+  Zero-script dual-agent development workflow where Antigravity acts as lead
+  architect, UI designer, dispatcher, and independent reviewer while OpenAI
+  Codex CLI executes coding tasks via native codex exec, resume, and review
+  commands over lightweight .ai/ task cards. Activate when initializing .ai/
+  collaboration files, drafting scoped task cards, dispatching or resuming
+  Codex CLI runs, or reviewing Codex diffs.
 ---
 
-# Antigravity + Codex Dual-Agent Workflow (v2)
+# Antigravity + Codex Pure-CLI Workflow (v3)
 
-**Antigravity (Lead)** owns requirements, architecture, task splitting, **frontend page/UI design**, **quick small edits**, dispatch, and independent acceptance.
-**Codex (Executor)** owns backend/core logic, multi-file engineering, complex state/API plumbing, CLI/scripts, refactoring, and automated tests inside `allowed_paths`.
-`.ai/tasks/TASK-NNN-*.md` frontmatter is the **single source of truth** (no duplicated status board in `plan.md`).
+Zero scripts, zero Python, zero dependencies. **Antigravity (Lead)** uses native tools + native `codex` CLI directly; `.ai/tasks/TASK-NNN-*.md` is the **single source of truth** for task state.
 
-All commands invoke `<SKILL_DIR>/scripts/wf.py` via `python` with `--root <repo>` (defaults to `.`).
+## Role Split
 
-## Role Split & Direct-Execution Rules
-
-- **Handle directly in Antigravity (no Codex dispatch needed)**:
-  - Simple, quick edits (copy/config/docs, trivial bug fixes, tiny single-file tweaks).
-  - **Frontend page design & UI/UX implementation** (visual hierarchy, layout, color/typography, component styling, motion, responsive polish; pair with UI design skills like `impeccable` when helpful).
+- **Handle directly in Antigravity (no Codex dispatch)**:
+  - Simple, quick edits (copy/config/docs, trivial fixes, tiny single-file tweaks).
+  - **Frontend page design & UI/UX implementation** (layout, visual hierarchy, color/typography, component styling, motion, responsive polish; pair with UI skills like `impeccable` when helpful).
   - Planning, `.ai/brief.md`, `.ai/decisions.md`, task cards, and independent review/acceptance.
 - **Dispatch to Codex (`owner: codex`)**:
-  - Backend services, algorithms, data processing, CLI/automation scripts, multi-file feature implementation or refactors, complex frontend business logic/API integration, and test suites.
-  - Codex edits **only** `allowed_paths`, never touches `forbidden_paths` (including `GEMINI.md`, `AGENTS.md`, `.env*`, `.ai/**`), never marks its own card `done`, and does not alter Antigravity's visual/UI design unless explicitly requested in the card.
+  - Backend services, algorithms, data processing, CLI/scripts, multi-file feature implementation or refactors, complex frontend logic/API plumbing, and test suites.
+  - Codex modifies **only** `allowed_paths`, never touches `forbidden_paths`, never marks its own card `done`, and does not alter Antigravity's visual/UI design unless explicitly requested.
 
 ## Lifecycle
 
 ### 0. Pre-Flight Alignment Gate (Once Per Requirement)
-Before writing non-trivial code or dispatching Codex for a new requirement, present a brief check:
+
+Before writing non-trivial code or dispatching Codex for a new requirement, present a concise check:
 1. **目标与完成标准（Done）**
 2. **非目标（Out of Scope）**
 3. **关键假设与待决点**
-4. **拟拆任务预览**（标注 `owner` 为 Antigravity 直做还是 Codex 派发、文件白名单、推理档位 `tier`、权限模式）
+4. **拟拆任务预览**（标注 `owner` 为 Antigravity 直做或 Codex 派发、`allowed_paths`、推理档位 `effort`、权限模式）
 
-Wait for user confirmation (skip only when the user says "直接做 / 不用确认"). Very tiny one-off fixes do not require ceremony. Once confirmed, run the whole cycle continuously without re-asking per subtask; pause again only on **scope expansion**, **ADR reversal**, or **rework fuse tripped** (`max_rework_attempts`, default `2`).
+Wait for affirmative user confirmation (skip when the user says "直接做 / 不用确认" or for tiny one-off fixes). Once confirmed, run the whole cycle continuously without re-asking per subtask; pause again only on **scope expansion**, **ADR reversal**, or **rework fuse** (`2` failed rework attempts on the same root cause).
 
 ### 1. Initialize or Upgrade a Project
-```powershell
-python "<SKILL_DIR>/scripts/wf.py" init --root "."
-```
-- Safe for legacy repos: wraps rules in `<!-- AGY-CODEX-WORKFLOW:START/END -->` and appends without overwriting existing `GEMINI.md` / `AGENTS.md`.
-- Options: `--mode open|auto-approve|workspace|read-only`, `--update-rules`, `--update-template`, `--skip-gitignore`.
+
+Copy templates from [assets/project-template/](assets/project-template/GEMINI.md) (sibling files in the same directory) into the target repository:
+- Create `.ai/brief.md`, `.ai/decisions.md`, `.ai/review.md`, `.ai/tasks/TASK-TEMPLATE.md`, and `.ai/runs/` (never overwrite existing project files unless asked).
+- Ensure `.ai/runs/` is listed in `.gitignore`.
+- For `GEMINI.md` and `AGENTS.md` (safe for legacy repos):
+  - Missing → write template directly.
+  - Exists without `<!-- AGY-CODEX-WORKFLOW:START -->` → **append** the marker block to the end, preserving all existing project rules.
+  - Exists with markers → when upgrading, replace **only** the `START`..`END` block.
 
 ### 2. Create Scoped Task Card(s)
+
+Create `.ai/tasks/TASK-NNN-<slug>.md` from `TASK-TEMPLATE.md` (supports Chinese or English slug). Fill in `owner`, `effort`, `permission_mode`, `depends_on`, `allowed_paths`, `forbidden_paths`, `verify_commands`, requirements, and acceptance criteria.
+
+**Reasoning effort selection** (Antigravity picks during Phase 0; always pass explicitly so small tasks don't inherit `ultra` from `~/.codex/config.toml`):
+- `low` (`fast`): boilerplate, simple utilities, routine unit tests, light read-only reviews.
+- `medium` (`standard`, default): typical feature/endpoint work, ordinary bug fixes, single-module edits.
+- `high` (`deep`): cross-file refactors, concurrency/state machines, complex API integration, tricky debugging.
+- `ultra` (`ultra`): core algorithms, hard root-cause investigations, high-risk low-level changes.
+- **Dynamic escalation**: when rejecting via `resume`, bump `effort` up one level if the lower effort missed the root cause.
+
+### 3. Dispatch & Rework via Native `codex` CLI
+
+**4 Ironclad Pure-CLI Guardrails:**
+1. **Chinese in task files, short ASCII English piped into `-`**: Write all detailed requirements and rework feedback into `.ai/tasks/TASK-NNN-<slug>.md`; pipe a short ASCII English instruction via stdin into `-` (`"Read ..." | codex exec ... -` in PowerShell, or `printf '%s\n' "Read ..." | codex exec ... -` in bash/zsh). Piping into `-` both avoids Windows PowerShell 5.1 UTF-8/quoting bugs **and prevents `codex exec` from hanging forever on `Reading additional input from stdin...` inside non-TTY agent shells**.
+2. **Always pass `-c model_reasoning_effort=<level>`** (bare value without inner quotes works cleanly across PowerShell 5.1, pwsh, bash, and zsh).
+3. **Redirect `--json` to a log file, read `-o` for output**: Never let raw `--json` events flood stdout/context. Read the clean UTF-8 summary from `-o <file>`, and extract `thread_id` from line 1 of `.ai/runs/<TASK-ID>.jsonl` (`(Get-Content <jsonl> -TotalCount 1 | ConvertFrom-Json).thread_id`).
+4. **Use OS sandbox on sensitive repos**: Default is `open` (`--dangerously-bypass-approvals-and-sandbox`, trusted Git repos only). For sensitive/production repos or `.env`-critical work, replace it with `--approve-for-me` (on `exec`) or `-c sandbox_mode=workspace-write -c approvals_reviewer=auto_review` (on `resume`).
+
+**Pre-flight check before running**: verify `owner: codex`, all `depends_on` cards are `done`, card is not already `in_progress`/`done`, `.ai/runs/` exists, and set card `status: in_progress`. Run Codex commands asynchronously with a reasonable notification timeout (e.g. `600s`) instead of polling.
+
+**Command 1 — Dispatch (`codex exec`):**
 ```powershell
-python "<SKILL_DIR>/scripts/wf.py" new --root "." `
-  --title "新增健康检查接口" `
-  --owner codex `
-  --allowed "src/api/**" "tests/api/**" `
-  --verify "pytest tests/api/test_health.py" `
-  --tier standard `
-  --goal "暴露 GET /health 并返回服务状态"
+"Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-<slug>.md. Respect allowed_paths/forbidden_paths, run verify_commands, and report changed files, check results, risks, and any out-of-scope requests." | codex exec -C . --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-last.md - > .ai/runs/TASK-001.jsonl
 ```
-- Config precedence: **CLI flags > task card frontmatter > `.ai/workflow.json` > defaults**.
-- Card `forbidden_paths` are always **unioned** with `default_forbidden_paths`.
-- Use `--owner antigravity` when tracking frontend UI design or lead tasks alongside Codex tasks (`dispatch` refuses `owner: antigravity` unless `--force`).
-- Reasoning tiers in `.ai/workflow.json` (Antigravity picks per task during Phase 0 and lists them for user approval; set `""` to inherit `~/.codex/config.toml`):
-  - `fast` (`low`): boilerplate/mechanical edits, simple utilities, routine unit tests, light second-opinion reviews.
-  - `standard` (`medium`, default): typical feature/endpoint work, ordinary bug fixes, single-module tasks.
-  - `deep` (`high`): cross-file refactors, concurrency/state machines, complex API integration, tricky debugging.
-  - `ultra` (`ultra`): core algorithms, hard root-cause investigations, high-risk low-level changes.
-  - **Dynamic escalation**: when rejecting via `resume`, bump `--tier` up one level if the lower tier missed the root cause.
-- Add `--depends-on TASK-001` when order matters (`dispatch` blocks until dependencies are `done`).
+- **Non-Git folder**: add `--skip-git-repo-check`.
+- **Parallel tasks**: only when `allowed_paths` are strictly disjoint; add `--worktree`. Record `git worktree list` before/after to identify the new worktree path, inspect `git -C <wt> diff` / `git -C <wt> status`, merge changes back, and clean up with `git worktree remove <wt>`.
+- **Manual handoff**: skip the CLI command and let the user run the task card directly in Codex Desktop/IDE.
 
-### 3. Dispatch to Codex (Auto or Manual)
+After exit: extract `thread_id` (UUID from `thread.started` on line 1 of `.ai/runs/TASK-001.jsonl`), save it in card frontmatter `codex_thread_id`, and transition `status` to `in_review` (or `blocked` if Codex failed/escalated). Always give the user `codex resume <thread_id>` / `codex://threads/<thread_id>` if manual takeover is needed.
+
+**Command 2 — Rework on Same Thread (`codex exec resume`):**
+Append actionable feedback under `## 返工反馈` in the task card, increment `resume_count` (**halt and re-align with user if `resume_count >= 2` on the same root cause**), set `status: in_progress`, and run from the project (or worktree) root:
 ```powershell
-python "<SKILL_DIR>/scripts/wf.py" dispatch --root "." --task ".ai/tasks/TASK-001-新增健康检查接口.md"
+"Read the latest rework feedback section in .ai/tasks/TASK-001-<slug>.md, fix the issues within allowed_paths, re-run verify_commands, and summarize results." | codex exec resume <thread_id> --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=high --json -o .ai/runs/TASK-001-resume-1.md - > .ai/runs/TASK-001-resume-1.jsonl
 ```
-- **Long-running note**: Codex tasks can take 1–10 min; run asynchronously in background with a notification timeout instead of polling. Default timeout is `600s` (`--timeout 0` disables).
-- **Parallel tasks**: Ensure `allowed_paths` are strictly disjoint and pass `--worktree`. Inspect/clean later with `wf.py worktree`.
-- **Manual handoff**: Add `--dry-run` to write `.ai/runs/<TASK-ID>/<ts>-dispatch.prompt.md` without launching `codex`.
-- **Exit codes**:
-  - `0` = Codex exited cleanly with valid scope (`in_review` if `result.status == "done"`, else `blocked` for clean escalation).
-  - `2` = Scope violation (`forbidden`/`outside_allowed`) or unverified worktree (`blocked`).
-  - `3` = Pre-flight guard (wrong owner, unfinished dependency, duplicate dispatch) or rework fuse tripped.
-  - `124` = Process timeout; other non-zero = Codex CLI error.
+*(Note: `codex exec resume` does not take `-C` or `--approve-for-me`; run in the target working directory and use `-c sandbox_mode=workspace-write -c approvals_reviewer=auto_review` when sandboxing.)*
 
-### 4. Independent Review, Rework & Acceptance
-1. Inspect `.ai/runs/<TASK-ID>/*-result.json`, `*-meta.json`, and **real `git diff` / `git status`**.
-2. Optional fresh-context read-only Codex review:
-   ```powershell
-   python "<SKILL_DIR>/scripts/wf.py" review --root "." --task-id TASK-001 --uncommitted
-   ```
-3. Re-run critical verification commands independently when warranted.
-4. Record verdict in `.ai/review.md` and update card status:
-   - **Pass**: `python "<SKILL_DIR>/scripts/wf.py" accept --root "." --task "<card>" --verdict pass --note "diff 与单测均通过"`
-   - **Reject & rework** (reuses same Codex thread):
-     ```powershell
-     python "<SKILL_DIR>/scripts/wf.py" accept --root "." --task "<card>" --verdict reject --note "修复空值处理并补回归测试"
-     python "<SKILL_DIR>/scripts/wf.py" resume --root "." --task "<card>" --feedback "修复 src/api/health.py:24 空值处理并补单测"
-     ```
-     Exceeding `max_rework_attempts` **halts with exit code 3**; re-align with user or pass `--ignore-fuse`.
-
-### 5. Status, Manual Takeover & Worktree Cleanup
+**Command 3 — Optional Read-Only Second Review (`codex exec review`):**
 ```powershell
-python "<SKILL_DIR>/scripts/wf.py" status --root "."              # add --markdown or --json
-python "<SKILL_DIR>/scripts/wf.py" worktree --root "." --action list
-python "<SKILL_DIR>/scripts/wf.py" worktree --root "." --task "<card>" --action diff
-python "<SKILL_DIR>/scripts/wf.py" worktree --root "." --task "<card>" --action cleanup
+codex exec review --uncommitted -c sandbox_mode=read-only -c model_reasoning_effort=low -o .ai/runs/TASK-001-review.md
 ```
-`status` prints copy-ready `codex resume <thread_id>` and `codex://threads/<thread_id>` links for manual takeover.
+*(Use `--base <branch>` or `--commit <sha>` for branch/commit reviews.)*
 
-## Permission Modes (`--mode`)
-- `open` *(default for dispatch/resume)*: `--dangerously-bypass-approvals-and-sandbox` (trusted Git repos only; guarded by post-run delta & gitignored forbidden snapshot).
-- `auto-approve`: `--approve-for-me` on `exec`; `-c sandbox_mode="workspace-write"` on `resume` (CLI lacks `--approve-for-me` on `resume`).
-- `workspace`: workspace-write sandbox.
-- `read-only` *(default for review)*: read-only inspection.
+### 4. Independent Review & Acceptance
 
-Schema: [schemas/codex-result.schema.json](schemas/codex-result.schema.json)
+1. Read `.ai/runs/TASK-001-last.md` (or latest resume report).
+2. Inspect real `git status --short` and `git diff` — never trust self-reports alone. Verify every changed path fits `allowed_paths` and avoids `forbidden_paths` (if out-of-scope edits occurred, set `status: blocked` and revert or resolve with the user).
+3. Independently re-run critical verification commands when warranted.
+4. Append the verdict (`PASS` or `CHANGES_REQUESTED`) to `.ai/review.md` and update card `status` to `done` or `changes_requested`.

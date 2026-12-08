@@ -1,17 +1,21 @@
 ---
 id: TASK-000
-title: "Replace with concise task title"
+title: "简洁任务标题"
 status: todo
 owner: codex
-tier: standard
+effort: medium
 permission_mode: open
 codex_thread_id: ""
 worktree_path: ""
-base_head: ""
 depends_on: []
 allowed_paths:
   - "src/**"
-forbidden_paths: []
+forbidden_paths:
+  - ".env*"
+  - "**/.env*"
+  - "GEMINI.md"
+  - "AGENTS.md"
+  - ".ai/**"
 verify_commands: []
 resume_count: 0
 updated_at: "{{TIMESTAMP}}"
@@ -20,7 +24,7 @@ updated_at: "{{TIMESTAMP}}"
 # {{TASK_ID}}: {{TASK_TITLE}}
 
 ## 目标
-{{TASK_GOAL}}
+- （填写目标与期望交付结果）
 
 ## 实施要求
 1. （具体步骤、接口契约、边界条件；引用相关 ADR 如 `.ai/decisions.md#ADR-001`）
@@ -33,10 +37,8 @@ updated_at: "{{TIMESTAMP}}"
 - [ ] 所有改动位于 `allowed_paths` 内且未触碰 `forbidden_paths`
 - [ ] `verify_commands` 全部执行并通过
 
-## 执行记录
-| 时间 | 动作 | 退出码 | 结果 | 范围校验 | Thread | 报告 |
-|---|---|---|---|---|---|---|
-<!-- RUN_LOG_END -->
+## 返工反馈
+- （验收打回时由 Antigravity 按轮次追加具体修改意见，随后调用 `codex exec resume`）
 
 ## 交接备注
-- （手动接管或补充说明可追加在此处）
+- （手动接管、Thread 链接或补充说明）

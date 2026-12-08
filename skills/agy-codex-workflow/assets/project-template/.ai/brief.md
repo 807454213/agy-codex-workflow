@@ -1,6 +1,6 @@
 # Project Brief
 
-> 由主 Agent（Antigravity）维护，Codex 只读。所有项目背景与全局约束以此文件为唯一事实源。
+> 由主 Agent（Antigravity）维护，Codex 只读。项目背景、全局约束与默认协作偏好以此文件为唯一事实源。
 
 ## 项目名称
 {{PROJECT_NAME}}
@@ -14,8 +14,13 @@
 ## 技术栈与运行环境
 - 语言 / 框架：
 - 包管理 / 构建工具：
-- 运行平台：Windows (PowerShell) / ...
+- 运行平台：
 - 关键依赖与环境变量：
+
+## 协作默认偏好（可按项目覆写）
+- 默认权限模式：`open`（敏感/生产仓库建议改为 `auto-approve` 或 `workspace`）
+- 默认推理档位：`medium`（按任务可选 `low` / `medium` / `high` / `ultra`）
+- 全局禁区：`.env*`、`**/.env*`、`GEMINI.md`、`AGENTS.md`、`.ai/**`
 
 ## 代码规范与全局约束
 - 保持最小改动，不引入未讨论的重构或新依赖。
