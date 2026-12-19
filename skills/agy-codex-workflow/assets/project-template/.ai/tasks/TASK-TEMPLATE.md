@@ -2,7 +2,7 @@
 id: TASK-000
 title: "简洁任务标题（文件名请用 ASCII kebab-case，如 TASK-001-health-api.md）"
 status: todo
-owner: codex
+owner: ""
 effort: medium
 permission_mode: open
 base_head: ""
@@ -17,7 +17,8 @@ forbidden_paths:
   - "**/.env*"
   - "GEMINI.md"
   - "AGENTS.md"
-  - ".ai/**"
+  - ".ai/decisions.md"
+  - ".ai/review.md"
 verify_commands: []
 review_round: 0
 resume_count: 0
@@ -28,7 +29,7 @@ updated_at: "{{TIMESTAMP}}"
 # {{TASK_ID}}: {{TASK_TITLE}}
 
 ## 目标
-- （填写目标与期望交付结果）
+- （填写目标与期望交付结果；`owner` 按任务填写 `antigravity` 或 `codex`）
 
 ## 实施要求
 1. （具体步骤、接口契约、边界条件；引用相关 ADR 如 `.ai/decisions.md#ADR-001`）
@@ -55,7 +56,7 @@ updated_at: "{{TIMESTAMP}}"
 <!-- REVIEW_LOG_END -->
 
 ## 返工反馈
-- （未达 95% 一致时追加具体 `P0`/`P1` 与采纳/提分 `P2` 修改意见，随后自动触发 `codex exec resume` 或由 Antigravity 修复后复审）
+- （未达 95% 一致时由审阅方追加具体 `P0`/`P1` 与采纳/提分 `P2` 修改意见，随后由 `owner` 修复并触发增量复审）
 
 ## 交接备注
 - **开工前预存改动基线**：（Git 仓开工前若 `git status --short` 非空，保存 `.ai/runs/<TASK-ID>-pre.patch` 并在此记录预存未跟踪文件；非 Git 目录设 `base_head: "N/A"`）

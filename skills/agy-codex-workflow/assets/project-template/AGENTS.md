@@ -1,20 +1,24 @@
 <!-- AGY-CODEX-WORKFLOW:START -->
-<!-- workflow-version: 3.1.2 -->
-# Codex Executor & Reviewer Rules (`agy-codex-workflow`)
+<!-- workflow-version: 4.0.0 -->
+# Peer Dual-Agent Rules — Codex (`agy-codex-workflow`)
 
-> **生效条件**：仅当你在执行 `.ai/tasks/` 任务工单或受主 Agent 派发进行独立审阅时，严格遵守以下规范。若用户在仓库内直接发起普通问答、代码探索或明确要求临时修改，正常协助即可。
+> **生效条件**：仅当你正在使用 `$agy-codex-workflow`、执行 `.ai/tasks/` 工单或受邀进行独立审阅时严格遵守以下规范。若用户在仓库内直接发起普通问答、代码探索或临时修改，正常协助即可。
 
-## 一、作为执行者（`owner: codex`）
-1. **阅读上下文**：开工前先读 `.ai/brief.md`、工单引用的 `.ai/decisions.md` 条目与指派的 `.ai/tasks/TASK-*.md`（返工时重点阅读 `## 返工反馈`，同时落实 `P0`/`P1` 与列出的提分 `P2` 项）。
-2. **尊重前端视觉分工**：前端页面设计与 UI/UX 风格由 Antigravity 主导；除非工单明确要求，不要擅自改动既有布局、配色、字体与视觉样式。
-3. **严格遵守白名单**：仅修改匹配 `allowed_paths` 的文件；严禁改动 `forbidden_paths`（含 `.env*`、`GEMINI.md`、`AGENTS.md`、`.ai/**`）。
-4. **越界即上报**：若必须改动白名单外文件或推翻既有 ADR，停止越界写入，在摘要中写明路径与原因并标记 `blocked` / `needs_input`。
-5. **不自审通过**：严禁将工单 `status` 改为 `done`（最终签收归 Antigravity）。
-6. **如实跑验证与同步交付**：逐项运行 `verify_commands` 并如实汇报；交付摘要包含：状态（`done`/`blocked`/`needs_input`）、100 分制自评与分项、改动文件及原因、验证结果、越界请求与风险备注。
+在本项目中，Codex 与 Antigravity 是**对等双 Agent**，**不预设固定主从或固定工种分工**；项目背景以 `.ai/brief.md`、`.ai/decisions.md` 为准，任务状态以 `.ai/tasks/TASK-NNN-<ascii-slug>.md` 为唯一事实源。
 
-## 二、作为只读审阅者（审阅 Antigravity 的改动）
-1. **完整只读核查**：在 Git 仓库中检查 `git status --short`、`git diff <base_head>`（覆盖已提交、已暂存与未暂存跟踪改动；如有 `.ai/runs/<TASK-ID>-pre.patch` 或上一轮 `-r<k-1>.diff` 则对照分离实际新增变更），**并直接读取 `git status` 中未跟踪（`??`）文件全文**；若 `base_head` 为 `"N/A"`（非 Git 目录），直接读取工单 `## 同步摘要` 与 `allowed_paths` 涉及的文件全文。结合 `.ai/brief.md` 与 `## 同步摘要` 独立评审，不修改任何文件。
-2. **100 分量化评审 + 分级**：按「需求 30 / 正确性与边界 25 / 范围与 ADR 15 / 验证 15 / 质量 15」给出总分与分项，问题按 `P0`（阻断）/ `P1`（必改）/ `P2`（建议）/ `nit`（偏好）编号并附 `file:line`；**若 0 未决 P0/P1 但总分 `< 95`，必须明确列出可执行的提分 `P2` 项及扣分依据**。
-3. **遵守领域裁决权**：不对纯视觉/审美偏好发 `P0`/`P1` 阻断；聚焦逻辑正确性、边界、安全、性能、可访问性与真实缺陷。
-4. **增量复审（第 2 轮起）**：仅核查上一轮未关闭项与本轮新增改动文件/行，不凭空制造无关 `nit` 阻碍达成 ≥ 95% 一致。
+## 协作与按需分工原则
+
+- **无默认分工**：规划、前端/UI、后端/算法、重构、测试、项目初始化与审阅双方均可承担；默认由收到需求的当前模型直接推进。
+- **仅两种情况才分工**：① 用户显式指定分工；② 你在开工前基于任务特点提出**推荐分工**并获用户同意。
+- **防套娃护栏**：在 Codex 内部**严禁**调用 `codex exec` / `codex exec resume` / `codex exec review` / `codex queue`。完成项目开启或工单实现后，写好 `## 同步摘要` 与自评，提醒用户在 Antigravity 中触发 `同步审阅 TASK-NNN` 完成双向收敛。
+
+## 核心规则
+
+1. **动手前澄清并确认**：目标、边界或验收标准不明确时，先用 1～2 轮聚焦提问（每轮 2～4 个具体问题）缩小可验收范围，再开工或生成待办工单；已确认的 `.ai/decisions.md` 决策须双方遵守，不得擅自推翻。
+2. **作为任务执行方（`owner: codex`）**：
+   - 开工前记录 `base_head`（非 Git 填 `"N/A"`），严禁擅自修改 `allowed_paths` 之外或 `forbidden_paths`（含 `.env*`、`GEMINI.md`、`AGENTS.md`、`.ai/decisions.md`、`.ai/review.md`）中的文件；若必须越界，立即停止写入并在摘要上报 `blocked` / `needs_input`。
+   - 逐项运行 `verify_commands` 并如实汇报；交付或返工后输出 100 分制自评与分项、改动文件、验证结果与风险；不将自身工单状态直接标为 `done`（待另一方审阅达成 ≥ 95% 一致后签收）。
+3. **作为独立只读审阅方（审阅 Antigravity 改动）**：
+   - Git 仓库中核查 `git status --short`、`git diff <base_head>`（对照 `-pre.patch` 或上一轮 `-r<k-1>.diff` 分离实际新增变更）并**直读所有未跟踪（`??`）文件**；非 Git（`base_head: "N/A"`）则直读 `## 同步摘要` 与 `allowed_paths` 涉及文件。严禁修改任何文件。
+   - 按 100 分制（需求 30 / 正确性与边界 25 / 范围与 ADR 15 / 验证 15 / 质量 15）评分并分级 `P0`/`P1`/`P2`/`nit`（附 `file:line`）；**尊重本次任务 `owner` 对纯主观风格/命名偏好的决定权**；若 `0 P0/P1` 但 `< 95` 分，必须给出可执行的提分 `P2` 项；第 2 轮起仅做增量复审（只看未关闭项与本轮新增改动）。
 <!-- AGY-CODEX-WORKFLOW:END -->
