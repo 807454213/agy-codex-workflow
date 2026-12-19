@@ -2,152 +2,144 @@
 name: agy-codex-workflow
 description: >-
   Zero-script peer dual-agent development workflow between Antigravity and
-  OpenAI Codex with no fixed role split (dynamic allocation only when the user
-  specifies or an agent recommends a split), shared .ai/ task cards, native
-  Codex CLI / Desktop queue orchestration, and >= 95% bidirectional review
-  convergence. Activate ONLY when explicitly invoked ($agy-codex-workflow /
-  agy-codex-workflow), initializing or upgrading .ai/ workflow files, running
-  .ai/tasks/ cards, or executing mutual review loops. Do not activate for
-  ordinary single-agent chats or unrelated coding.
+  OpenAI Codex with no fixed role split, symmetric bidirectional CLI execution
+  (codex exec/queue and agy --print), three workflow intensity tiers
+  (Quick/Standard/Strict), workspace-write default sandboxing, and blind
+  evidence-first mutual review. Activate ONLY when explicitly invoked
+  ($agy-codex-workflow / agy-codex-workflow), initializing or upgrading .ai/
+  workflow files, executing .ai/tasks/ cards, or running mutual review loops.
+  Do not activate for ordinary single-agent chats or unrelated coding.
 ---
 
-# Antigravity ↔ Codex Peer Dual-Agent Workflow (v4.0)
+# Antigravity ↔ Codex Peer Dual-Agent Workflow (v4.1)
 
-Zero scripts, zero Python, zero dependencies. **Antigravity** and **Codex** collaborate as **equal peers** with **no fixed Lead/Executor hierarchy and no fixed domain split**. `.ai/tasks/TASK-NNN-<ascii-slug>.md` is the **single source of truth** for task state, sync summaries, and review rounds.
+Zero scripts, zero dependencies, single source of truth. **Antigravity** and **Codex** collaborate as **equal peers** with **no fixed Lead/Executor hierarchy and no fixed domain split**, and **both sides can invoke the other via native CLI** (`codex exec` / `agy --print`). `.ai/tasks/TASK-NNN-<ascii-slug>.md` is the sole state source for each task.
 
-## Dynamic Collaboration Model (No Fixed Role Split)
+## 1. Peer Collaboration & 3 Workflow Tiers
 
-- **No default specialization**: Either agent may handle planning, architecture, frontend/UI, backend/algorithms, refactoring, testing, project bootstrap, or independent review.
-- **When to split work**:
-  1. **Default**: Whichever agent receives the user's request handles the work directly.
-  2. **User-specified split**: Follow any assignment the user explicitly states (e.g., "Antigravity does X, Codex does Y" or "delegate this task to Codex").
-  3. **Model-recommended split**: During Phase 0 alignment, the active agent may propose a split or delegation when parallelism, fresh context, or task fit clearly benefits — apply it **only after user approval**.
-- **Mutual review by default**: For any non-trivial work completed by one agent (`owner`), the **other** agent acts as the independent reviewer until both sides reach `>= 95%` consensus. Skip mutual review by default for tiny single-point quick edits (typos, 1-line copy/config/comment tweaks) unless requested.
-- **Subjective style authority (anti-ping-pong)**: Whoever is the active `owner` of a task holds default authority over purely subjective style, visual, or naming preferences. Reviewers raise `P0`/`P1` only on requirement gaps, real bugs, security, edge cases, performance, accessibility, ADR conflicts, or scope violations.
-- **Asymmetric CLI capability (technical fact, not hierarchy)**: Currently Antigravity can invoke Codex directly via `codex exec` / `codex queue`, while Codex cannot invoke Antigravity via CLI. Therefore:
-  - **Hard anti-recursion guard when running inside Codex**: **NEVER** execute `codex exec`, `codex exec resume`, `codex exec review`, or `codex queue` from inside Codex. After completing work in Codex, write `## 同步摘要` + self-score and prompt the user to trigger `"同步审阅 TASK-NNN"` in Antigravity.
+- **Dynamic allocation (no default specialization)**: Whichever agent receives the request handles it directly. Split or delegate work **only** when (1) the user explicitly specifies a split, or (2) the active agent recommends a split during Phase 0 and the user agrees.
+- **Anti-recursion guard (symmetric & mandatory)**:
+  - **No self-calls**: Antigravity never runs `agy`; Codex never runs `codex`.
+  - **No nested ping-pong (`A → B → A`)**: Any non-interactive child turn (`codex exec`, `codex queue`, or `agy --print`) MUST be a leaf turn — always include `"Do NOT invoke codex or agy CLI during this turn."` in the prompt.
 
-## Bidirectional Auto-Sync & 95% Consensus Protocol
-
-### 100-Point Rubric & Severity Grades
-| Dimension | Max | Criteria |
+### Intensity Tiers (`workflow_tier`)
+| Tier | Typical Work | Workflow & Review |
 |---|---|---|
-| 需求契合度 (Requirements Fit) | 30 | Meets goals, acceptance criteria, and scope completely |
-| 正确性与边界 (Correctness & Edge Cases) | 25 | Logic soundness, error/null handling, security, no regressions |
-| 范围与架构合规 (Scope & ADR Compliance) | 15 | Respects `allowed_paths`, `forbidden_paths`, and accepted ADRs |
-| 验证充分性 (Verification) | 15 | Real `verify_commands` / checks executed and reported truthfully |
-| 工程与体验质量 (Engineering / UX Quality) | 15 | Clarity, maintainability, or UI/UX polish |
+| **Quick** | Typos, comments, 1-line copy/config tweaks | Execute directly; no card, skip mutual review |
+| **Standard** *(default)* | Normal bugs, localized features, routine tasks | Concise card (compress Phase 0 if scope is clear), real verification, **1 round** blind independent review (rework only if open P0/P1 found, max 3 rounds) |
+| **Strict** | Architecture/ADRs, complex multi-file refactors, high-risk/security changes | Full Phase 0 (+ multi-round questioning if vague), full card, blind review up to **3 rounds** convergence |
 
-- **Severity grades**: `P0` (blocker: security/data loss/broken build/forbidden edit), `P1` (must-fix: bug/missing requirement/failing test/major a11y or UX break), `P2` (actionable improvement; **mandatory whenever score < 95 with 0 P0/P1** so rework has concrete score-lifting targets), `nit` (style preference).
+## 2. Scope vs Workflow Metadata Permissions
 
-### Deterministic Convergence & Fuse Decision Tree
-Define **`consensus_metric(k) = min(exec_score_k, rev_score_k)`** for Round `k` (`k ∈ {1, 2, 3}`). Initialize `review_round = 1` on Round 1; evaluate strictly in this order after every completed review round:
+Separate **business file scope** from **workflow metadata** so normal status updates never conflict with `allowed_paths`:
+- **Business scope**: Execution modifies only project files matching `allowed_paths` and never touches `forbidden_paths` (`.env*`, `**/.env*`, `GEMINI.md`, `AGENTS.md`, plus `.ai/brief.md` & `.ai/decisions.md` unless explicitly added to `allowed_paths` for a planning/ADR task).
+- **Workflow metadata (exempt from business `allowed_paths` violation)**:
+  - Current task card (`.ai/tasks/TASK-NNN-<ascii-slug>.md`): active executor/reviewer may update metadata, `## 同步摘要`, `## 审阅与收敛记录`, and `## 返工反馈`; **only final sign-off may set `status: done`**.
+  - `.ai/runs/**`: gitignored runtime artifacts (ignored in scope checks).
+  - `.ai/review.md`: append-only on `CONSENSUS_PASS` or `ESCALATED` (**append serially** after merging parallel tasks).
 
-1. **Run & Output Validity Gate (before scoring)**: If CLI exit code ≠ 0, `-o` report is missing/empty/unparseable, executor reports `blocked`/`needs_input`/`out_of_scope_requests`, or real diff shows unauthorized `forbidden_paths` / out-of-scope edits → **halt immediately** (`status: blocked`), append an `ESCALATED` entry to `.ai/review.md`, and report to the user.
-2. **Pass Gate (`>= 95%`)**: If `Open P0 == 0` AND `Open P1 == 0` AND `consensus_metric(k) >= 95` → **auto-accept (`CONSENSUS_PASS`)**: append record to `.ai/review.md`, set `status: done` and `consensus_score: "<exec>/<rev>"`.
-3. **Max-Rounds Fuse**: If `review_round >= 3` → **halt immediately** (`status: blocked`), append `ESCALATED` entry (scores + unresolved items) to `.ai/review.md`, and escalate to the user. *(Strictly caps automatic reviews at 3 rounds.)*
-4. **Stagnation / Repeat-Dispute Fuse (`review_round >= 2` only)**: If `consensus_metric(k) <= consensus_metric(k - 1)` OR the exact same unresolved dispute repeats across rounds → **halt immediately** (`status: blocked`), append `ESCALATED` entry to `.ai/review.md`, and escalate to the user. *(Round 1 has no prior score and skips this check.)*
-5. **Rework & Next Round**: Increment `review_round` to `k + 1`, address **all open `P0`/`P1` AND all score-blocking/accepted `P2` items** (or document concrete technical/design rationale for any disputed `P2`), then run Round `k + 1` **incremental re-review** (inspecting only previously open items + newly changed files/lines).
+## 3. Evidence-First Blind Review & Convergence Protocol
 
-## Lifecycle (Applies Equally to Either Starting Agent)
+- **Blind Review Rule (Anti-Anchoring)**: Before Round 1 independent review, the executor records **only objective facts** in `## 同步摘要` (changed files, real verification outputs, known risks, out-of-scope requests). **Never** write an executor self-score or "95% target" anchor into the card before the reviewer finishes Round 1.
+- **Primary Acceptance Gate (Evidence-First)**: A task passes when **all Acceptance Criteria are met + real `verify_commands` pass + `Open P0 == 0` AND `Open P1 == 0`** (and any blocking `P2` items are resolved or settled with concrete rationale).
+- **Auxiliary 100-Point Score**: Reviewers still output a 5-dimension breakdown (Requirements 30 / Correctness & Edge Cases 25 / Scope & ADR 15 / Verification 15 / Engineering & UX Quality 15; `>= 95` is a quality benchmark, **not** a mandate to invent fake `P2` items when `0 P0/P1` and all criteria are already satisfied).
+- **Severity & Subjective Style Authority**: `P0` (blocker: security/data loss/broken build/forbidden edit), `P1` (must-fix: bug/missing requirement/failing test/major a11y or UX break), `P2` (actionable improvement), `nit` (preference). The active `owner` holds default authority over purely subjective style/naming/visual preferences.
 
-### 0. Pre-Flight Alignment Gate (Clarify Ambiguous Goals + Confirm Once)
+### Deterministic 5-Step Decision Order (after Round `k`, `review_round = 1` on Round 1)
+1. **Validity Gate**: CLI exit ≠ 0 (and recovery check finds no completed result), missing/empty report, executor returned `blocked`/`needs_input`/`out_of_scope_requests`, or unauthorized business edit → `status: blocked` + append `ESCALATED` to `.ai/review.md`.
+2. **Pass Gate**: Acceptance criteria met + real checks pass + `Open P0 == 0` & `Open P1 == 0` (& blocking `P2` settled) → `CONSENSUS_PASS`, append `.ai/review.md`, set `status: done`.
+3. **Max-Rounds Fuse**: `review_round >= 3` → `status: blocked` + append `ESCALATED` to `.ai/review.md`, escalate to user.
+4. **Defect-Set Stagnation Fuse (`review_round >= 2` only)**: Compare unresolved defect sets (`Open P0/P1` + disputed `P2`). If Round `k` did **not** shrink the unresolved defect set or repeats the same dispute → `status: blocked` + append `ESCALATED` to `.ai/review.md`, escalate to user.
+5. **Rework & Incremental Re-Review (Round `k + 1`)**: Fix open `P0/P1` + accepted `P2`, save Round `k` diff snapshot via `git diff --output=...`, increment `review_round`, and run incremental re-review on **only previously open items + newly changed lines**.
 
-- **Multi-Round Scope Narrowing (when goals are unclear)**: If the user's goal, boundaries, or acceptance criteria are vague/underspecified, **do NOT guess and rush into implementation**. Run focused **multi-round questioning** (2–4 concrete questions per round, offering recommended options where helpful) to narrow down:
-  - Concrete user outcome & verifiable Done criteria (what must work and how to test it)
-  - Hard boundaries & non-goals (what stays out of scope)
-  - Critical constraints, trade-offs, or UX/architecture preferences
-- **Final Alignment Check**: Once the verifiable scope is clear (or immediately if already unambiguous), present a concise 4-point check:
-  1. **目标与完成标准（Done）**
-  2. **非目标（Out of Scope）**
-  3. **关键假设与待决点**
-  4. **实施与可选分工建议**（默认由当前模型直接执行；仅当用户指定或你推荐拆分时列出各任务 `owner`、`allowed_paths`、推理档位 `effort`、权限模式与双向 95% 审阅安排）
+## 4. Lifecycle (Symmetric for Either Starting Agent)
 
-Wait for affirmative confirmation (skip if user says "直接做 / 不用确认" or for tiny single-point fixes). Once confirmed, run the full execution + mutual review loop continuously; pause again only on **scope expansion**, **ADR reversal**, or **fuse escalation**.
+### Phase 0: Goal Clarification & Alignment
+- **Multi-Round Scope Narrowing (vague goals)**: Do NOT guess. Ask 2–4 focused questions per round (offering recommended defaults) until user outcome, boundaries, and verifiable Done criteria are clear.
+- **Confirmation**: For `Strict` tasks (or any ambiguous `Standard` task), confirm Goal & Done criteria, Non-goals, Key assumptions, and Tier + optional recommended split. Once confirmed, run execution + review continuously; pause again only on scope expansion, ADR reversal, or fuse escalation (skip when user says "直接做 / 不用确认").
 
-### 1. Initialize or Upgrade a Project (From Either Antigravity or Codex)
-
+### Phase 1: Project Onboarding & Upgrade (From Either Agent)
 Copy templates from [assets/project-template/GEMINI.md](assets/project-template/GEMINI.md) (and sibling files under `assets/project-template/`) into the target repo:
-- **New repo**: Create `GEMINI.md`, `AGENTS.md`, `.ai/brief.md`, `.ai/decisions.md`, `.ai/review.md`, `.ai/tasks/TASK-TEMPLATE.md`, `.ai/runs/`, and add `.ai/runs/` to `.gitignore`. Detect the repo's tech stack and real build/test/lint commands to pre-fill `.ai/brief.md`.
-- **Legacy repo / upgrade to `4.0.0`**:
-  - `GEMINI.md` / `AGENTS.md`: missing → create; exists without `<!-- AGY-CODEX-WORKFLOW:START -->` → **append** marker block preserving existing rules; exists with markers → replace **only** the `START`..`END` block.
-  - Never overwrite `.ai/brief.md`, `.ai/decisions.md`, or `.ai/review.md`. Refresh `.ai/tasks/TASK-TEMPLATE.md` (preserving custom project sections if any); for existing open cards, non-destructively add missing frontmatter keys (`base_head`, `review_thread_id`, `review_round`, `consensus_score`) and sections (`## 同步摘要`, `## 审阅与收敛记录`).
-- **When bootstrapping from Codex**: After initializing (and optionally drafting `todo` cards once a goal is clear), output a copy-ready handoff snippet for Antigravity summarizing repo path, initialized files, detected stack, and reminding the user to share `codex://threads/<uuid>` if they want Desktop-Visible Mode.
+- **New repo**: Create `GEMINI.md`, `AGENTS.md`, `.ai/{brief,decisions,review}.md`, `.ai/tasks/TASK-TEMPLATE.md`, `.ai/runs/`, add `.ai/runs/` to `.gitignore`, and pre-fill `.ai/brief.md` with detected tech stack & real check commands.
+- **Legacy repo / upgrade to `4.1.0`**: Create missing files; if `GEMINI.md`/`AGENTS.md` exists without `<!-- AGY-CODEX-WORKFLOW:START -->`, append the marker block preserving existing rules; if markers exist, replace **only** `START`..`END`. Refresh `TASK-TEMPLATE.md` (preserving custom sections) and add missing fields non-destructively to open cards. Never overwrite `.ai/{brief,decisions,review}.md`.
 
-### 2. Create Scoped Task Card & Record Git Baseline
+### Phase 2: Task Card & Git / Worktree Baselines
+Create `.ai/tasks/TASK-NNN-<ascii-slug>.md` using **ASCII kebab-case `<ascii-slug>`** (keep `title:` and body in Chinese).
 
-Create `.ai/tasks/TASK-NNN-<ascii-slug>.md` from `TASK-TEMPLATE.md`. **Always use ASCII kebab-case for `<ascii-slug>`** (keep Markdown `title:` and body in Chinese) so piped CLI paths remain 100% pure ASCII under Windows PowerShell 5.1's default `us-ascii` `$OutputEncoding`.
-Before editing or dispatching, record `base_head` (`git rev-parse HEAD`, or `"N/A"` in a non-Git folder). If `git status --short` is non-empty beforehand, save `git diff HEAD > .ai/runs/<TASK-ID>-pre.patch` and list pre-existing untracked files under `## 交接备注` so pre-existing hunks are separated without excluding the entire file if edited again.
+| Scenario | Pre-Start Baseline | Round 1 Inspection | Round `k >= 2` Snapshot & Inspection |
+|---|---|---|---|
+| **Normal Git repo** | `base_head` = `git rev-parse HEAD`; if dirty, save **`git diff --output=.ai/runs/<ID>-pre.patch HEAD`** (native UTF-8) + list pre-existing untracked files (`git status --short -uall`) with byte sizes in `## 交接备注` | `git status --short -uall`, `git diff <base_head>` (compare vs `-pre.patch`), + read all `??` untracked files directly | Save **`git diff --output=.ai/runs/<ID>-r<k-1>.diff <base_head>`** before Round `k` fixes; compare current diff vs `-r<k-1>.diff` + read updated files |
+| **Empty Git repo** *(no commits yet)* | `base_head: "EMPTY_REPO"` | `git status --short -uall` + direct read of all task files | Direct read of files updated in Round `k` |
+| **Non-Git folder** | `base_head: "N/A"` *(pass `--skip-git-repo-check` to Codex)* | Direct read of files in `## 同步摘要` & `allowed_paths` + `verify_commands` | Same; note non-Git evidence in `.ai/review.md` |
+| **Parallel `--worktree`** | Commit `.ai/tasks/` & rules first (new worktree only sees committed files!) or pass main-repo path via `--add-dir`; ensure disjoint `allowed_paths` | `git -C <wt> status --short -uall` & `git -C <wt> diff <base_head>` | Merge back, `git worktree remove <wt>`, append `.ai/review.md` **serially** |
 
-**Reasoning effort when invoking Codex CLI** (`-c model_reasoning_effort=...`, always pass explicitly):
-- `low` (`fast`): boilerplate, simple utilities, routine tests, light reviews.
-- `medium` (`standard`, default): typical features, ordinary fixes, standard mutual reviews.
-- `high` (`deep`): cross-file refactors, concurrency/state machines, complex integration, tricky bugs.
-- `ultra` (`ultra`): core algorithms, hard root-cause investigations, high-risk low-level changes.
-- **Dynamic escalation**: bump `effort` up one level on `resume` if the lower effort missed the root cause.
+## 5. Symmetric Bidirectional CLI Recipes
 
-### 3. Native CLI Execution & Mutual Review Flows
+### Safe Default Permissions (`workspace-write`) & Effort Fallback
+- **Execution default (`workspace-write`)**: Codex uses `--approve-for-me` (`exec`) / `-c sandbox_mode=workspace-write -c approvals_reviewer=auto_review` (`resume`); Antigravity uses `--sandbox --mode accept-edits`.
+- **Read-only blind review (mandatory sandbox)**: Codex uses `-s read-only -c approval_policy=never` (`exec`) / `-c sandbox_mode=read-only -c approval_policy=never` (`resume`); Antigravity uses `--sandbox --mode plan`.
+- **`open` mode (explicit opt-in ONLY)**: `--dangerously-bypass-approvals-and-sandbox` (Codex) or `--dangerously-skip-permissions` (`agy`) is used **only** when the user explicitly authorizes it in an isolated/trusted environment.
+- **Effort tiers**: Codex `low|medium|high|ultra` (if a model rejects `ultra`, fall back to `high` or omit `-c model_reasoning_effort`); `agy` `low|medium|high|xhigh|max` (default `medium`, escalate on rework). Verify `codex --version` / `agy --version` if a flag is unsupported.
 
-**4 Ironclad Pure-CLI Guardrails (when Antigravity invokes Codex CLI):**
-1. **Chinese in task files, 100% ASCII English piped into `-`**: Put all requirements, sync summaries, and feedback in `.ai/tasks/TASK-NNN-<ascii-slug>.md`; pipe a short pure-ASCII English prompt into `-` (`"Read ..." | codex exec ... -` in PowerShell, `printf '%s\n' "Read ..." | codex exec ... -` in bash/zsh), replacing all `<...>` placeholders before running. Avoids PowerShell 5.1 `us-ascii` pipe mangling **and prevents hanging on `Reading additional input from stdin...` in non-TTY shells**.
-2. **Always pass `-c model_reasoning_effort=<level>`** (bare value, no inner quotes).
-3. **Redirect `--json` per round (`-r<k>.jsonl`), read `-o` per round (`-r<k>.md`)**: Always suffix artifacts with round number `r1`/`r2`/`r3` so later rounds never overwrite earlier evidence. Read clean UTF-8 results from `-o`, and extract `thread_id` from line 1 of `.jsonl` (`(Get-Content <jsonl> -TotalCount 1 | ConvertFrom-Json).thread_id`).
-4. **OS sandbox on sensitive repos**: Default execution mode is `open` (`--dangerously-bypass-approvals-and-sandbox`, trusted Git repos only). For sensitive/prod repos, replace with `--approve-for-me` (`exec`) or `-c sandbox_mode=workspace-write -c approvals_reviewer=auto_review` (`resume`). Read-only Codex reviews always use `-s read-only -c approval_policy=never` (or `-c sandbox_mode=read-only -c approval_policy=never` on `resume`).
+### Cross-Platform & Recovery Guardrails
+1. **100% pure-ASCII CLI prompts**: Put Chinese details in `.ai/tasks/TASK-NNN-<ascii-slug>.md`; pipe pure-ASCII English into `codex exec ... -` (prevents PS 5.1 `us-ascii` mangling and non-TTY stdin hang) and attach pure-ASCII English via `--print="..."` on `agy` (`--print` is a string option, not a switch!). Replace all `<...>` placeholders before running.
+2. **UTF-8 safe outputs**: Never use PowerShell 5.1 `>` for `.diff`/`.patch` files (PS 5.1 `>` writes UTF-16 LE BOM); always use `git diff --output=...`. For Codex `--json`, read clean UTF-8 output from `-o <file>`, and extract `thread_id` by searching `.jsonl` for `"thread.started"` (do not hardcode line 1). For `agy --output-format json`, parse stdout directly as JSON (`conversation_id`, `status`, `response`).
+3. **Timeout & hang recovery**: Always run long CLI turns asynchronously with a timeout (`--print-timeout 600s` on `agy`; background timeout on `codex`). If `codex exec` hangs after finishing (e.g., lingering MCP handles), check `-o <file>` and search `.jsonl` for `"turn.completed"` before retrying so completed work is never lost. For stale `in_progress` cards or expired threads, verify `git status --short -uall`, reset status, or start a fresh thread referencing the updated card.
 
-**Git Inspection Baseline Rule (used in all flows):**
-- **Round 1 full diff (Git repo)**: Inspect `git status --short`, **`git diff <base_head>`** (single argument covers committed + staged + unstaged tracked edits in one view), **AND read every untracked (`??`) file directly**. Compare against `.ai/runs/<TASK-ID>-pre.patch` (if present) so pre-existing dirty hunks are separated without excluding a file modified again. Before starting Round 2 fixes, save `.ai/runs/<TASK-ID>-r1.diff` (`git diff <base_head> > .ai/runs/<TASK-ID>-r1.diff`).
-- **Round `k` (`k >= 2`) incremental inspection (Git repo)**: Inspect `git status --short`, compare current `git diff <base_head>` against `.ai/runs/<TASK-ID>-r<k-1>.diff` to isolate newly changed hunks, **AND directly read every file updated during Round `k`**. Save `.ai/runs/<TASK-ID>-r<k>.diff` if continuing to Round `k + 1`.
-- **Non-Git fallback (`base_head: "N/A"`)**: Git is strongly recommended. When running outside Git with `--skip-git-repo-check`, set `base_head: "N/A"`, waive Git-only checks (`git status`/`git diff`/`--worktree`), verify by directly reading all files listed in `## 同步摘要` and `allowed_paths` plus running `verify_commands`, and explicitly note the non-Git evidence in `.ai/review.md`.
+### Direction 1: Antigravity → Codex (`codex exec` / `resume`)
 
-Run long Codex commands asynchronously with a notification timeout (e.g. `600s`) instead of polling.
+**PowerShell (Windows):**
+```powershell
+# Execute task (default workspace-write; use -r2/-r3 on rework)
+"Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-example.md. Follow business allowed_paths/forbidden_paths, run verify_commands, update the card sync summary with objective facts ONLY (no self-score), and do NOT invoke codex or agy CLI during this turn." | codex exec -C . --approve-for-me -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-r1.md - > .ai/runs/TASK-001-r1.jsonl
+# Extract thread_id (handles PS 5.1 UTF-16 redirection safely):
+$tid = (Get-Content .ai/runs/TASK-001-r1.jsonl | Select-String '"thread.started"' | Select-Object -First 1 | ForEach-Object { ($_.Line | ConvertFrom-Json).thread_id })
 
-#### Flow A: Codex Executes → Auto-Sync → Antigravity Reviews (max 3 rounds)
+# Rework on same thread (Round 2+)
+"Read the latest rework feedback in .ai/tasks/TASK-001-example.md, fix open P0/P1 and accepted P2 items, re-run verify_commands, update the sync summary, and do NOT invoke codex or agy CLI." | codex exec resume $tid -c sandbox_mode=workspace-write -c approvals_reviewer=auto_review -c model_reasoning_effort=high --json -o .ai/runs/TASK-001-r2.md - > .ai/runs/TASK-001-r2.jsonl
 
-1. **Pre-flight guard**: Verify `owner: codex`, all `depends_on` cards are `done`, card is **not** already `in_progress` or `done`, `.ai/runs/` exists, and `base_head` is recorded (`git rev-parse HEAD`, or `"N/A"` if non-Git). Set `status: in_progress` and `review_round: 1`.
-2. **Dispatch (`codex exec`, Round 1)** *(skip to Step 3 if Codex already finished directly inside Codex Desktop/CLI)*:
-   ```powershell
-   "Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-example.md. Respect allowed_paths/forbidden_paths, run verify_commands, and output a structured sync summary with: status (done/blocked/needs_input), 0-100 self-score across the 5 rubric dimensions, changed files, verification results, risks, and any out-of-scope requests." | codex exec -C . --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-r1.md - > .ai/runs/TASK-001-r1.jsonl
-   ```
-   *(Disjoint parallel tasks: add `--worktree`, compare `git worktree list` before/after, merge, and remove via `git worktree remove <wt>`.)*
-3. **Validate, auto-sync & review Round `k`**:
-   - Save `thread_id` to `codex_thread_id` (on Round 1) and read `.ai/runs/TASK-001-r<k>.md` (or Codex's sync summary in the card).
-   - Apply **Decision Tree Step 1 (Validity Gate)**: if exit code ≠ 0, report missing, Codex returned `blocked`/`needs_input`/`out_of_scope_requests`, or real Git inspection shows unauthorized/forbidden edits → halt (`status: blocked` + `ESCALATED` in `.ai/review.md`).
-   - Otherwise set `status: in_review`, sync Codex's summary into `## 同步摘要`, perform full (Round 1) or incremental (Round `k >= 2`) Git inspection + critical checks, respect Codex's subjective style authority as `owner`, compute Antigravity's 100-point score + itemized `P0/P1/P2/nit` (if `< 95` with `0 P0/P1`, list actionable `P2` items needed to reach `>= 95`), and append Round `k` to `## 审阅与收敛记录`.
-4. **Evaluate Decision Tree Steps 2–5**:
-   - **Pass / Fuse** → update `.ai/review.md` (`CONSENSUS_PASS` or `ESCALATED`) and card `status` (`done` or `blocked`).
-   - **Rework (Round `k + 1`)** → save `.ai/runs/<TASK-ID>-r<k>.diff` (in Git repos), append open `P0/P1` + accepted/score-blocking `P2` items under `## 返工反馈`, set `review_round: k + 1`, increment `resume_count`, set `status: in_progress`, and run **same-thread rework (`codex exec resume`)** from the project/worktree root:
-     ```powershell
-     "Read the latest rework feedback section in .ai/tasks/TASK-001-example.md, fix all open P0/P1 and listed P2 items within allowed_paths, re-run verify_commands, and output an updated sync summary with your revised 0-100 self-score." | codex exec resume <codex_thread_id> --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=high --json -o .ai/runs/TASK-001-r2.md - > .ai/runs/TASK-001-r2.jsonl
-     ```
-     *(Use `-r3.md` / `-r3.jsonl` on Round 3.)* Then repeat Steps 3–4.
+# Blind read-only review (Round 1; Round 2+ uses: codex exec resume $rtid -c sandbox_mode=read-only -c approval_policy=never ...)
+"Read AGENTS.md, .ai/brief.md, .ai/tasks/TASK-001-example.md, inspect git status --short -uall, git diff <base_head> (compare vs .ai/runs/TASK-001-pre.patch if present; direct file read if base_head is N/A or EMPTY_REPO), and read untracked files directly. Perform an independent blind read-only review: verify acceptance criteria and checks first, list numbered P0/P1/P2/nit findings with file:line, give auxiliary 5-dimension 0-100 score, respect owner subjective style authority, verdict CONSENSUS_PASS or CHANGES_REQUESTED. Do NOT edit files or invoke codex/agy CLI." | codex exec -C . -s read-only -c approval_policy=never -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-review-r1.md - > .ai/runs/TASK-001-review-r1.jsonl
+```
 
-#### Flow B: Antigravity Executes → Auto-Sync → Codex Reviews (max 3 rounds)
+**Bash / zsh (macOS / Linux):**
+```bash
+# Execute task (default workspace-write)
+printf '%s\n' "Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-example.md. Follow business allowed_paths/forbidden_paths, run verify_commands, update the card sync summary with objective facts ONLY (no self-score), and do NOT invoke codex or agy CLI during this turn." | codex exec -C . --approve-for-me -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-r1.md - > .ai/runs/TASK-001-r1.jsonl
+TID=$(grep -m1 '"thread.started"' .ai/runs/TASK-001-r1.jsonl | python3 -c 'import sys,json; print(json.load(sys.stdin)["thread_id"])')
 
-1. **Pre-flight & sync**: Record `base_head` (`git rev-parse HEAD`, or `"N/A"` if non-Git) and `.ai/runs/<TASK-ID>-pre.patch` (if dirty) **before** starting implementation. After completing non-trivial Antigravity work, update the card (`owner: antigravity`, `status: in_review`, `review_round: 1` — **keep the pre-work `base_head`; never recompute or overwrite `base_head` after editing/committing**), write `## 同步摘要` (changed files, key choices, checks run, Antigravity 0–100 self-score), and ensure `.ai/runs/` exists.
-2. **Round 1 independent read-only Codex review**:
-   ```powershell
-   "Read AGENTS.md, .ai/brief.md, .ai/tasks/TASK-001-example.md, inspect git status --short, git diff <base_head> (compare against .ai/runs/TASK-001-pre.patch if present; if base_head is N/A, inspect files listed in the sync summary directly), and read any untracked files listed in git status directly. Perform an independent read-only review using the 100-point rubric (Requirements 30, Correctness 25, Scope/ADR 15, Verification 15, Quality 15). Respect the task owner's purely subjective style preferences (only raise P0/P1 on real bugs, requirement gaps, broken UX/a11y, perf, ADR conflicts, or scope/logic defects). If total score < 95 with 0 P0/P1, list concrete P2 items that lift the score to >= 95. Output: total score (0-100) with 5-dimension breakdown, numbered P0/P1/P2/nit findings with file:line, and verdict (CONSENSUS_PASS or CHANGES_REQUESTED)." | codex exec -C . -s read-only -c approval_policy=never -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-review-r1.md - > .ai/runs/TASK-001-review-r1.jsonl
-   ```
-   Save `thread_id` into `review_thread_id` *(add `--skip-git-repo-check` when `base_head` is `"N/A"`)*.
-3. **Collect & record Round `k` report**:
-   - Check exit code and read `.ai/runs/TASK-001-review-r<k>.md`; apply **Validity Gate** (if non-zero exit or empty/unparseable output → `status: blocked` + `ESCALATED` in `.ai/review.md`).
-   - Parse Codex's score and open `P0/P1/P2` items, and append Round `k` row to `## 审阅与收敛记录`.
-4. **Evaluate Decision Tree Steps 2–5**:
-   - **Pass / Fuse** → update `.ai/review.md` (`CONSENSUS_PASS` or `ESCALATED`) and card `status` (`done` or `blocked`).
-   - **Fix & incremental re-review (Round `k + 1`)** → save `.ai/runs/<TASK-ID>-r<k>.diff` (in Git repos), Antigravity fixes all valid `P0/P1` and accepted/score-blocking `P2` items (recording concrete rationale for any disputed `P2`/`nit`), updates `## 同步摘要` with changed files and revised self-score, sets `review_round: k + 1`, and runs **same-thread incremental re-review** (using `-review-r2.*` for Round 2, `-review-r3.*` for Round 3):
-     ```powershell
-     "Read the updated sync summary in .ai/tasks/TASK-001-example.md, inspect git status --short, compare current git diff <base_head> against .ai/runs/TASK-001-r1.diff (or inspect updated files directly if base_head is N/A), and read the files updated in this round. Perform an incremental read-only re-review ONLY on previously open items and newly changed lines (do not invent unrelated nits). Output updated 0-100 score, remaining open P0/P1/P2 items (with concrete score-lifting items if < 95), and verdict (CONSENSUS_PASS or CHANGES_REQUESTED)." | codex exec resume <review_thread_id> -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-review-r2.md - > .ai/runs/TASK-001-review-r2.jsonl
-     ```
-     Then repeat Steps 3–4.
+# Blind read-only review (Round 1; Round 2+ resumes $RTID with -c sandbox_mode=read-only -c approval_policy=never)
+printf '%s\n' "Read AGENTS.md, .ai/brief.md, .ai/tasks/TASK-001-example.md, inspect git status --short -uall, git diff <base_head>, and read untracked files directly. Perform a blind read-only review with numbered P0/P1/P2/nit findings (file:line), auxiliary 0-100 breakdown, and verdict CONSENSUS_PASS or CHANGES_REQUESTED. Do NOT edit files or invoke codex/agy CLI." | codex exec -C . -s read-only -c approval_policy=never -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-review-r1.md - > .ai/runs/TASK-001-review-r1.jsonl
+```
 
-#### Desktop-Visible Mode, Quick Diff Review & Manual Takeover
-- **Desktop-Visible Mode (live collaboration inside Codex Desktop)**: Threads created by `codex exec` are tagged `source = 'exec'` and hidden from the Codex Desktop sidebar by default. If the user wants every turn visible live inside Codex Desktop:
-  1. User opens the project in Codex Desktop (`codex app .`), starts a thread, and shares `codex://threads/<uuid>` (save `<uuid>` in `codex_thread_id` / `review_thread_id`).
-  2. **Do NOT use `codex exec resume <uuid>` while Codex Desktop holds the thread open** (it fails with `thread-store conflict: already has an active writer`). Instead, deliver pure-ASCII English instructions via the official **`codex queue`** command (record the current `task_complete` count in `~/.codex/sessions/**/*<uuid>*.jsonl` beforehand):
-     ```powershell
-     codex queue --thread <uuid> --resume --message "Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-example.md. Follow allowed_paths, run verify_commands, and reply with the structured sync summary."
-     ```
-  3. Because `codex queue` returns immediately (`rc=0`) while Codex Desktop executes asynchronously in the UI, read Codex's reply once a new `event_msg` with `payload.type == "task_complete"` appears in `~/.codex/sessions/**/*<uuid>*.jsonl` (or from `.ai/runs/TASK-001-r<k>.md` if the prompt asked Codex to write it).
-  4. *Note*: `codex queue` inherits the Desktop thread's own model, reasoning effort, and sandbox settings (it cannot pass per-turn `-s read-only` or `-c model_reasoning_effort=...`). For Flow B reviews over `codex queue`, include `"Do not edit any files."` in the message and verify `git status --short` stays clean afterward; if strict OS read-only sandboxing or per-turn effort overrides are required, use the default `codex exec` flow.
-- **Quick standalone diff review** without a task card: `codex exec review --uncommitted -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=low -o .ai/runs/quick-review.md`
-- **Manual takeover / inspect non-interactive threads**: For `codex exec` threads, open in CLI via `codex resume --include-non-interactive --all <thread_id>` (or read `.ai/runs/*.md`); for Desktop-origin threads, open `codex://threads/<thread_id>` directly. If work finishes inside Codex Desktop/IDE, trigger Flow A Step 3 in Antigravity by saying `"同步审阅 TASK-NNN"`.
+### Direction 2: Codex → Antigravity (`agy --print` / `--conversation`)
+
+> Distinguishes starting/resuming a CLI-managed Antigravity conversation (`agy --print` / `--conversation <id>`) from waking an open desktop UI window.
+
+**PowerShell (Windows):**
+```powershell
+# Blind read-only review by Antigravity (Round 1; capture clean JSON & UTF-8 report)
+$res = (agy --sandbox --mode plan --effort medium --print-timeout 300s --output-format json --print="Read GEMINI.md, .ai/brief.md, .ai/tasks/TASK-001-example.md, inspect git status --short -uall, git diff <base_head> (compare vs .ai/runs/TASK-001-pre.patch if present; direct file read if N/A or EMPTY_REPO), and read untracked files directly. Perform an independent blind read-only review: verify criteria and checks first, list numbered P0/P1/P2/nit findings with file:line, give auxiliary 5-dimension 0-100 score, respect owner subjective style authority, verdict CONSENSUS_PASS or CHANGES_REQUESTED. Do NOT edit files or invoke codex/agy CLI." 2>$null) -join "`n" | ConvertFrom-Json
+$agyId = $res.conversation_id
+[System.IO.File]::WriteAllText(".ai/runs/TASK-001-agy-review-r1.md", $res.response, (New-Object System.Text.UTF8Encoding($false)))
+
+# Incremental re-review on same Antigravity conversation (Round 2+)
+$res2 = (agy --conversation $agyId --sandbox --mode plan --effort medium --print-timeout 300s --output-format json --print="Read the updated sync summary in .ai/tasks/TASK-001-example.md, compare git diff <base_head> against .ai/runs/TASK-001-r1.diff, and inspect updated files. Re-review ONLY previously open items and newly changed lines. Output updated findings, auxiliary 0-100 score, and verdict. Do NOT edit files or invoke codex/agy CLI." 2>$null) -join "`n" | ConvertFrom-Json
+
+# Delegate execution to Antigravity (default workspace sandbox: --sandbox --mode accept-edits)
+$execRes = (agy --sandbox --mode accept-edits --effort medium --print-timeout 600s --output-format json --print="Read GEMINI.md, .ai/brief.md, and execute .ai/tasks/TASK-001-example.md within allowed_paths. Run verify_commands, update the sync summary with objective facts ONLY (no self-score), and do NOT invoke codex or agy CLI." 2>$null) -join "`n" | ConvertFrom-Json
+```
+
+**Bash / zsh (macOS / Linux):**
+```bash
+# Blind read-only review by Antigravity (Round 1)
+agy --sandbox --mode plan --effort medium --print-timeout 300s --output-format json --print="Read GEMINI.md, .ai/brief.md, .ai/tasks/TASK-001-example.md, inspect git status --short -uall, git diff <base_head>, and read untracked files directly. Perform a blind read-only review with numbered P0/P1/P2/nit findings (file:line), auxiliary 0-100 breakdown, and verdict CONSENSUS_PASS or CHANGES_REQUESTED. Do NOT edit files or invoke codex/agy CLI." > .ai/runs/TASK-001-agy-review-r1.json
+
+# Incremental re-review on same conversation (Round 2+)
+agy --conversation "$AGY_ID" --sandbox --mode plan --effort medium --print-timeout 300s --output-format json --print="Read the updated sync summary in .ai/tasks/TASK-001-example.md, compare git diff <base_head> against .ai/runs/TASK-001-r1.diff, and re-review ONLY previously open items and newly changed lines. Do NOT edit files or invoke codex/agy CLI." > .ai/runs/TASK-001-agy-review-r2.json
+```
+
+### Optional Interactive Desktop-Visible Mode (`codex queue`) & Manual Takeover
+- **Desktop-Visible Mode (`codex queue`, interactive opt-in)**: `codex exec` threads have `source = 'exec'` and stay hidden from Codex Desktop's sidebar. To see turns live in Codex Desktop, open the repo in Codex Desktop (`codex app .`), start a thread, and share `codex://threads/<uuid>`. Never run `codex exec resume <uuid>` while Desktop holds it open (`active writer` conflict); use `codex queue --thread <uuid> --resume --message "[TASK-001-R1] ... Do NOT invoke codex or agy CLI."`.
+- **Queue reliability caveats**: `codex queue --resume` may exit `0` even if resume fails (delivery ≠ completion), and inherits Desktop sandbox settings (no OS read-only enforcement — use `codex exec -s read-only` for strict read-only review). Always include a unique round tag (`[TASK-001-R1]`), locate the latest rollout matching `*<uuid>*.jsonl` by mtime (handling paginated rollout filenames), advance a line cursor until the matching tag's response + `task_complete` appears, and fall back to manual user check on timeout.
+- **Inspecting history**: CLI `codex resume --include-non-interactive --all <thread_id>` or `agy --conversation <agy_conversation_id>` (or read `.ai/runs/*.md`).

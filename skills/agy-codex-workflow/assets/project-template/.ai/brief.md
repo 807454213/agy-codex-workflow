@@ -1,6 +1,6 @@
 # Project Brief
 
-> 项目背景、全局约束与协作偏好的唯一事实源；由当前负责规划或初始化的 Agent 维护，另一方同步参考。
+> 项目背景、技术栈与可配置偏好的唯一事实源；完整协作协议见 `agy-codex-workflow` Skill。
 
 ## 项目名称
 {{PROJECT_NAME}}
@@ -17,12 +17,12 @@
 - 运行平台：
 - 关键依赖与环境变量：
 
-## 协作默认偏好（可按项目覆写）
-- 分工策略：无固定分工（默认当前 Agent 直做；用户指定或模型推荐并获同意后拆分）
-- 默认权限模式：`open`（敏感/生产仓库建议改为 `auto-approve` 或 `workspace`）
-- 默认推理档位：`medium`（按任务可选 `low` / `medium` / `high` / `ultra`）
-- 双向审阅收敛：`0 未决 P0/P1 且 min(执行方自评, 审阅方评分) ≥ 95`，最多自动往返 `3` 轮（第 2 轮起停滞提前熔断；极小单点快改默认跳过）
-- 全局保护路径：`.env*`、`**/.env*`、`GEMINI.md`、`AGENTS.md`、`.ai/decisions.md`、`.ai/review.md`
+## 项目级协作偏好（可按项目覆写）
+- 分工策略：无固定分工（用户指定或模型在 Phase 0 推荐并获同意后拆分）
+- 默认流程强度：`Standard`（可选 `Quick` / `Standard` / `Strict`）
+- 默认执行权限：`workspace-write`（`open` 仅限明确授权的隔离/受信任环境）
+- 默认推理档位：`medium`（按任务可选 `low` / `medium` / `high` / `ultra` 或 `agy` 对应档位）
+- 全局保护路径：`.env*`、`**/.env*`、`GEMINI.md`、`AGENTS.md`、`.ai/decisions.md`、`.ai/review.md`（架构/规划工单可显式将 `.ai/decisions.md` 或 `.ai/brief.md` 加入 `allowed_paths`）
 
 ## 代码规范与全局约束
 - 保持最小改动，不引入未讨论的重构或新依赖。
