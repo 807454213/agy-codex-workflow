@@ -70,7 +70,7 @@ Antigravity（主 Agent）── Phase 0 一次性确认理解 ──┐
 - **4 档推理分层 & 返工升档**：每次派发显式传 `-c model_reasoning_effort=low|medium|high|ultra`（默认 `medium`），返工可动态升档。
 - **中文零乱码 & 防非交互阻塞**：工单文件名用 ASCII kebab-case、正文用中文，纯 ASCII 英文短句通过管道传给 `-`，彻底避开 Windows PowerShell 5.1 默认 `us-ascii` 管道乱码与非 TTY stdin 阻塞。
 - **随时手动接管 & 老项目无损接入**：持久化 `codex_thread_id` / `review_thread_id`；`GEMINI.md` / `AGENTS.md` 用 `<!-- AGY-CODEX-WORKFLOW:START/END -->` 标记区块追加与原地升级，工单模板平滑补充新字段。
-- **对日常 Codex 对话 0 影响**：安装到 Antigravity 专属全局目录 `~/.gemini/config/skills/`（不污染 `~/.agents/skills/`），且模板 `AGENTS.md` 仅在执行工单或受派审阅时生效。
+- **对日常 Codex 对话 0 侵入，且支持可选 Codex 侧开启项目**：默认仅安装到 Antigravity 专属目录 `~/.gemini/config/skills/`（不污染 `~/.agents/skills/`）；如需从 Codex 桌面端/CLI 直接用 `$agy-codex-workflow` 初始化并开启项目，可按需额外联接到 `~/.codex/skills/`（内置防套娃守卫，且模板 `AGENTS.md` 仅在执行工单或受派审阅时生效）。
 
 ---
 
@@ -118,8 +118,12 @@ Please install the agy-codex-workflow skill from https://github.com/807454213/ag
 
 </details>
 
-**安装后如何开始用？** 新开一个 Antigravity 会话，进入任意项目工作区，直接说：
-> 「用 `agy-codex-workflow` 初始化当前项目，然后我们开始做：`<你的需求>`」
+**安装后如何开始用？**
+- **从 Antigravity 开始**：新开一个 Antigravity 会话，进入任意项目工作区，直接说：
+  > 「用 `agy-codex-workflow` 初始化当前项目，然后我们开始做：`<你的需求>`」
+- **从 Codex 开启项目**（需先配置下方可选的 `~/.codex/skills/` 联接）：在 Codex 桌面端/CLI 打开项目目录，直接说：
+  > 「`$agy-codex-workflow` 初始化并开启当前项目（我们的目标是：`<简要目标>`）」
+  Codex 会自动初始化 `.ai/`、无损追加规则区块、探测技术栈预填 `.ai/brief.md`，并输出可直接复制给 Antigravity 的接力提示（附 `codex://threads/<uuid>` 桌面端可见联动指引）；随后切到 Antigravity 发起规划、前端设计与自动审阅闭环（Codex 侧严禁套娃调用 `codex exec`）。
 
 ---
 
@@ -137,11 +141,18 @@ $skillsDir = "$env:USERPROFILE\.gemini\config\skills"
 New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
 cmd /c mklink /J "$skillsDir\agy-codex-workflow" "$repo\skills\agy-codex-workflow"
 
+# 2b.（可选）同时联接到 Codex 专属目录，支持在 Codex 中用 $agy-codex-workflow 开启/初始化项目
+$codexSkillsDir = "$env:USERPROFILE\.codex\skills"
+New-Item -ItemType Directory -Path $codexSkillsDir -Force | Out-Null
+cmd /c mklink /J "$codexSkillsDir\agy-codex-workflow" "$repo\skills\agy-codex-workflow"
+
 # 3. 后续更新（联接模式下 pull 后自动全局生效）
 git -C $repo pull --ff-only
 
 # 4. 安全卸载（仅移除联接点，绝不删除源仓库；Windows PowerShell 5.1 严禁对 Junction 用 Remove-Item -Recurse）
 cmd /c rmdir "$skillsDir\agy-codex-workflow"
+# 如安装了可选 Codex 侧联接：
+cmd /c rmdir "$codexSkillsDir\agy-codex-workflow"
 ```
 
 ### macOS / Linux
@@ -155,11 +166,17 @@ git clone https://github.com/807454213/agy-codex-workflow.git "$REPO"
 mkdir -p "$HOME/.gemini/config/skills"
 ln -sfn "$REPO/skills/agy-codex-workflow" "$HOME/.gemini/config/skills/agy-codex-workflow"
 
+# 2b.（可选）同时联接到 Codex 专属目录，支持在 Codex 中用 $agy-codex-workflow 开启/初始化项目
+mkdir -p "$HOME/.codex/skills"
+ln -sfn "$REPO/skills/agy-codex-workflow" "$HOME/.codex/skills/agy-codex-workflow"
+
 # 3. 后续更新
 git -C "$REPO" pull --ff-only
 
 # 4. 安全卸载
 rm "$HOME/.gemini/config/skills/agy-codex-workflow"
+# 如安装了可选 Codex 侧联接：
+rm -f "$HOME/.codex/skills/agy-codex-workflow"
 ```
 
 ---
@@ -286,7 +303,7 @@ agy-codex-workflow/
 ## 常见问题（FAQ）
 
 **Q1：安装后会影响我在 Codex 桌面端 / IDE / CLI 里的日常对话吗？**
-不会。默认安装到 Antigravity 专属的 `~/.gemini/config/skills/`，不会写入 `~/.agents/skills/` 或 `~/.codex/config.toml`。即便在已初始化的仓库里直接打开 Codex，模板 `AGENTS.md` 也明确声明仅在执行 `.ai/tasks/` 工单或受派独立审阅时启用边界约束。
+不会。默认只安装到 Antigravity 专属的 `~/.gemini/config/skills/`，不会写入 `~/.agents/skills/` 或 `~/.codex/config.toml`。即便额外启用了可选的 `~/.codex/skills/` 联接以支持在 Codex 侧用 `$agy-codex-workflow` 开启项目，Skill 描述也严格收紧为仅在显式点名或处理 `.ai/` 工单时触发，不会干扰普通问答与日常编码；已初始化仓库的 `AGENTS.md` 也仅在执行工单或受派审阅时生效。
 
 **Q2：为什么 `codex exec` 跑出来的对话在 Codex 桌面端侧边栏看不到？如何让它在桌面端可见？**
 `codex exec` 创建的会话在本地数据库中标记为非交互来源（`source = 'exec'`），Codex 桌面端侧边栏默认只展示交互式来源（如桌面端新建的 `vscode` 会话），因此会自动隐藏 `exec` 线程。

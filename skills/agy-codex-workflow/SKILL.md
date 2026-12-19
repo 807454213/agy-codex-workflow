@@ -1,13 +1,13 @@
 ---
 name: agy-codex-workflow
 description: >-
-  Zero-script dual-agent development workflow where Antigravity acts as lead
-  architect, UI designer, dispatcher, and reviewer while OpenAI Codex CLI
-  executes coding and independent read-only reviews via native codex exec and
-  resume commands over .ai/ task cards, automatically syncing and running
-  bidirectional review rounds until both sides reach >= 95% consensus. Activate
-  when initializing .ai/ collaboration files, drafting scoped task cards,
-  dispatching or resuming Codex CLI runs, or running mutual review loops.
+  Zero-script dual-agent development workflow between Antigravity (lead
+  architect, UI designer, dispatcher, reviewer) and OpenAI Codex (executor,
+  independent reviewer, and optional project bootstrapper) over .ai/ task cards
+  with >= 95% bidirectional review convergence. Activate ONLY when explicitly
+  invoked ($agy-codex-workflow / agy-codex-workflow), initializing or upgrading
+  .ai/ workflow files, running .ai/tasks/ cards, or executing mutual review
+  loops. Do not activate for ordinary single-agent chats or unrelated coding.
 ---
 
 # Antigravity + Codex Pure-CLI Workflow (v3.1)
@@ -24,6 +24,20 @@ Zero scripts, zero Python, zero dependencies. **Antigravity (Lead)** uses native
 - **Dispatch to Codex (`owner: codex`)** → **auto Flow A review**:
   - Backend services, algorithms, data processing, CLI/scripts, multi-file feature implementation or refactors, complex frontend logic/API plumbing, and test suites.
   - Codex edits **only** `allowed_paths`, never touches `forbidden_paths`, never marks its own card `done`, and does not alter Antigravity's visual/UI design unless explicitly requested.
+
+## Codex-Side Direct Usage (Bootstrap & Execute Inside Codex)
+
+Follow this section **only when you ARE Codex** (invoked directly by the user via `$agy-codex-workflow` in Codex Desktop / IDE / CLI):
+
+- **Hard Anti-Recursion Guard**: **NEVER** run `codex exec`, `codex exec resume`, `codex exec review`, or `codex queue` from inside Codex. Codex cannot dispatch Antigravity via CLI.
+- **1. Bootstrap / Open a Project (开启或初始化项目)**:
+  - Copy sibling templates from [assets/project-template/GEMINI.md](assets/project-template/GEMINI.md) (and sibling files under `assets/project-template/`) into the target repo following Lifecycle Step 1 (non-destructive marker-block append/upgrade for `GEMINI.md` and `AGENTS.md`, create `.ai/{brief,decisions,review}.md`, `.ai/tasks/TASK-TEMPLATE.md`, `.ai/runs/`, and ensure `.ai/runs/` is in `.gitignore`).
+  - Inspect the repo (package manifests, build/test configs, existing README) and pre-fill `.ai/brief.md` with the detected project name, tech stack, and real build/test/lint commands (never overwrite an already-customized `.ai/brief.md` without asking).
+  - If the user states an initial goal while opening the project, draft candidate `.ai/tasks/TASK-NNN-<ascii-slug>.md` stubs (`status: todo`, ASCII kebab-case filenames, labeling frontend UI / architecture tasks as `owner: antigravity` and backend/engineering tasks as `owner: codex`), **without** unilaterally accepting ADRs or editing frontend visual design.
+  - Finish by outputting a **copy-ready Antigravity kickoff message** summarizing the repo path, initialized files, detected stack, and reminding the user to paste this Codex Desktop thread link (`codex://threads/<uuid>`) into Antigravity if they want Desktop-Visible Mode via `codex queue`.
+- **2. Execute / Sync a Task Card**:
+  - Strictly obey `AGENTS.md` (`allowed_paths`, `forbidden_paths`, run `verify_commands`, update `## 同步摘要` + 100-point self-score, never set `status: done`).
+  - Once complete, tell the user to run `"同步审阅 TASK-NNN"` in Antigravity so Antigravity performs independent review and drives the `>= 95%` convergence loop.
 
 ## Bidirectional Auto-Sync & 95% Consensus Protocol
 
