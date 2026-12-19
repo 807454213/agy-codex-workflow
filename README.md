@@ -34,7 +34,7 @@
 用户提出需求
    │
    ▼
-Antigravity（主 Agent）── Phase 0 一次性确认理解 ──┐
+Antigravity（主 Agent）── Phase 0 目标不明确则多轮提问收敛 → 一次性确认理解 ──┐
    │                                              │
    ├── 极小快改（typo / 1 行文案）与常规拆单 ──► Antigravity 直接完成（默认跳过双向审阅省额度）
    │
@@ -66,7 +66,7 @@ Antigravity（主 Agent）── Phase 0 一次性确认理解 ──┐
   - 统一停滞指标：`consensus_metric(k) = min(执行方自评, 审阅方评分)`，按「有效性门禁 → 通过门禁 → 3 轮上限 → 停滞/重复分歧熔断（仅 `k ≥ 2`）→ 返工复审」严格顺序判定；熔断必写 `ESCALATED` 到 `.ai/review.md`。
   - 领域裁决权分离：前端视觉/审美由 Antigravity 拍板，Codex 不对纯审美发 `P0/P1` 阻断；工程/算法以实测证据为准。
   - **增量复审 & 逐轮留痕**：第 2 轮起只复核未关闭项与本轮改动，产物按 `-r1`/`-r2`/`-r3` 独立落盘不覆盖。
-- **动手前一次性确认门禁**：每项需求开工前确认一次目标、非目标、假设、分工与推理档位；确认后自动走完派发与双向收敛循环。
+- **目标澄清 + 动手前确认门禁**：若目标或验收范围不明确，先通过**多轮聚焦提问**（每轮 2～4 个关键问题、带推荐选项）缩小到可验收范围；清晰后再一次确认目标、非目标、分工与推理档位，确认后自动走完派发与双向收敛循环。
 - **4 档推理分层 & 返工升档**：每次派发显式传 `-c model_reasoning_effort=low|medium|high|ultra`（默认 `medium`），返工可动态升档。
 - **中文零乱码 & 防非交互阻塞**：工单文件名用 ASCII kebab-case、正文用中文，纯 ASCII 英文短句通过管道传给 `-`，彻底避开 Windows PowerShell 5.1 默认 `us-ascii` 管道乱码与非 TTY stdin 阻塞。
 - **随时手动接管 & 老项目无损接入**：持久化 `codex_thread_id` / `review_thread_id`；`GEMINI.md` / `AGENTS.md` 用 `<!-- AGY-CODEX-WORKFLOW:START/END -->` 标记区块追加与原地升级，工单模板平滑补充新字段。
@@ -288,7 +288,7 @@ agy-codex-workflow/
         ├── SKILL.md                       # Antigravity 主 Agent 运行手册（v3.1）
         └── assets/
             └── project-template/          # 目标项目轻量模板
-                ├── GEMINI.md              # 含 START/END 标记区块（v3.1.1）
+                ├── GEMINI.md              # 含 START/END 标记区块（v3.1.2）
                 ├── AGENTS.md              # 含 START/END 标记区块 + 执行/审阅双角色规范
                 └── .ai/
                     ├── brief.md           # 项目目标、约束与默认偏好

@@ -1,5 +1,5 @@
 <!-- AGY-CODEX-WORKFLOW:START -->
-<!-- workflow-version: 3.1.1 -->
+<!-- workflow-version: 3.1.2 -->
 # Codex Executor & Reviewer Rules (`agy-codex-workflow`)
 
 > **生效条件**：仅当你在执行 `.ai/tasks/` 任务工单或受主 Agent 派发进行独立审阅时，严格遵守以下规范。若用户在仓库内直接发起普通问答、代码探索或明确要求临时修改，正常协助即可。

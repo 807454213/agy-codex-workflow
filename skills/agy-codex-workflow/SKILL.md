@@ -33,7 +33,8 @@ Follow this section **only when you ARE Codex** (invoked directly by the user vi
 - **1. Bootstrap / Open a Project (开启或初始化项目)**:
   - Copy sibling templates from [assets/project-template/GEMINI.md](assets/project-template/GEMINI.md) (and sibling files under `assets/project-template/`) into the target repo following Lifecycle Step 1 (non-destructive marker-block append/upgrade for `GEMINI.md` and `AGENTS.md`, create `.ai/{brief,decisions,review}.md`, `.ai/tasks/TASK-TEMPLATE.md`, `.ai/runs/`, and ensure `.ai/runs/` is in `.gitignore`).
   - Inspect the repo (package manifests, build/test configs, existing README) and pre-fill `.ai/brief.md` with the detected project name, tech stack, and real build/test/lint commands (never overwrite an already-customized `.ai/brief.md` without asking).
-  - If the user states an initial goal while opening the project, draft candidate `.ai/tasks/TASK-NNN-<ascii-slug>.md` stubs (`status: todo`, ASCII kebab-case filenames, labeling frontend UI / architecture tasks as `owner: antigravity` and backend/engineering tasks as `owner: codex`), **without** unilaterally accepting ADRs or editing frontend visual design.
+  - If the user's goal while opening the project is still vague, ask 1–2 brief clarifying rounds (2–4 focused questions per round) to narrow verifiable goals/non-goals for `.ai/brief.md`, or explicitly list open questions for Antigravity's Phase 0 alignment.
+  - Once an initial goal is clear, draft candidate `.ai/tasks/TASK-NNN-<ascii-slug>.md` stubs (`status: todo`, ASCII kebab-case filenames, labeling frontend UI / architecture tasks as `owner: antigravity` and backend/engineering tasks as `owner: codex`), **without** unilaterally accepting ADRs or editing frontend visual design.
   - Finish by outputting a **copy-ready Antigravity kickoff message** summarizing the repo path, initialized files, detected stack, and reminding the user to paste this Codex Desktop thread link (`codex://threads/<uuid>`) into Antigravity if they want Desktop-Visible Mode via `codex queue`.
 - **2. Execute / Sync a Task Card**:
   - Strictly obey `AGENTS.md` (`allowed_paths`, `forbidden_paths`, run `verify_commands`, update `## 同步摘要` + 100-point self-score, never set `status: done`).
@@ -69,13 +70,17 @@ Define **`consensus_metric(k) = min(exec_score_k, rev_score_k)`** for Round `k` 
 
 ## Lifecycle
 
-### 0. Pre-Flight Alignment Gate (Once Per Requirement)
+### 0. Pre-Flight Alignment Gate (Clarify Ambiguous Goals + Confirm Once)
 
-Before non-trivial work on a new requirement, present a concise check:
-1. **目标与完成标准（Done）**
-2. **非目标（Out of Scope）**
-3. **关键假设与待决点**
-4. **拟拆任务预览**（标注 `owner`、`allowed_paths`、推理档位 `effort`、权限模式、是否启用双向 95% 审阅）
+- **Multi-Round Scope Narrowing (when goals are unclear)**: If the user's goal, boundaries, or acceptance criteria are vague/underspecified, **do NOT guess and rush into planning or execution**. Run focused **multi-round questioning** (2–4 concrete questions per round, preferring clear options with a recommended default) to narrow down:
+  - Concrete user outcome & verifiable Done criteria (what must work and how to test it)
+  - Hard boundaries & non-goals (what stays out of scope)
+  - Critical constraints, trade-offs, or UX/architecture preferences
+- **Final Alignment Check**: Once the verifiable scope is clear (or immediately if the initial requirement is already unambiguous), present a concise 4-point check:
+  1. **目标与完成标准（Done）**
+  2. **非目标（Out of Scope）**
+  3. **关键假设与待决点**
+  4. **拟拆任务预览**（标注 `owner`、`allowed_paths`、推理档位 `effort`、权限模式、是否启用双向 95% 审阅）
 
 Wait for affirmative confirmation (skip if user says "直接做 / 不用确认" or for tiny single-point fixes). Once confirmed, run the full dispatch + mutual review loop continuously; pause again only on **scope expansion**, **ADR reversal**, or **fuse escalation**.
 
