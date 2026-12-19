@@ -139,6 +139,7 @@ Run long Codex commands asynchronously with a notification timeout (e.g. `600s`)
      ```
      Then repeat Steps 3–4.
 
-#### Optional Quick Diff Review & Manual Takeover
-- Quick standalone diff review without a task card: `codex exec review --uncommitted -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=low -o .ai/runs/quick-review.md`
-- Manual takeover anytime: `codex resume <codex_thread_id>` or `codex://threads/<codex_thread_id>`. If the user finishes manually in Codex Desktop/IDE, trigger Flow A Step 3 as soon as the user says "同步审阅 TASK-NNN".
+#### Desktop-Visible Mode, Quick Diff Review & Manual Takeover
+- **Desktop-Visible Mode (reuse a Codex Desktop thread)**: Threads created by `codex exec` are tagged `source = 'exec'` and hidden from the Codex Desktop sidebar by default. If the user wants every execution/review turn visible inside Codex Desktop, they first open the workspace in Codex Desktop (`codex app .`), start a new thread, and provide its `codex://threads/<uuid>` link; record that UUID in `codex_thread_id` (Flow A) or `review_thread_id` (Flow B) and run **every round (including Round 1)** via `codex exec resume <uuid> ... -` instead of spawning a new `codex exec` thread.
+- **Quick standalone diff review** without a task card: `codex exec review --uncommitted -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=low -o .ai/runs/quick-review.md`
+- **Manual takeover / inspect non-interactive threads**: For `codex exec` threads, open in CLI via `codex resume --include-non-interactive --all <thread_id>` (or read `.ai/runs/*.md`); for Desktop-origin threads, open `codex://threads/<thread_id>` directly. If the user finishes manually in Codex Desktop/IDE, trigger Flow A Step 3 as soon as the user says "同步审阅 TASK-NNN".

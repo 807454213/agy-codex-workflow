@@ -236,8 +236,9 @@ rm "$HOME/.gemini/config/skills/agy-codex-workflow"
 
 > macOS / Linux（bash / zsh）下把管道左侧改为 `printf '%s\n' "..." | codex exec ... -` 即可。另可用 `codex exec review --uncommitted -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=low -o .ai/runs/quick-review.md` 做无工单快速 diff 审查。
 
+- **桌面端可见模式（复用 Codex 桌面端会话）**：`codex exec` 新建的线程标记为 `source = 'exec'`，默认不会出现在 Codex 桌面端侧边栏。如希望在桌面端侧边栏直接看到每轮派活或审阅过程，可先在 Codex 桌面端打开项目（`codex app .`）新建一条对话并把 `codex://threads/<uuid>` 发给 Antigravity，Antigravity 会从 **Round 1 起**直接走 `codex exec resume <uuid> ... -` 复用该桌面端线程。
 - **多任务并行隔离**：确保多个工单的 `allowed_paths` 严格无交集，在 `codex exec` 追加 `--worktree`；前后用 `git worktree list` 定位新 worktree，验收合并后用 `git worktree remove <path>` 清理。
-- **手动接管**：随时可用 `codex resume <codex_thread_id>` 或打开 `codex://threads/<codex_thread_id>` 在 Codex 桌面端/IDE 中接手；手动改完后在 Antigravity 发一句「同步审阅 TASK-NNN」即可继续自动收敛闭环。
+- **手动接管与查看历史**：`codex exec` 生成的后台线程可在终端用 `codex resume --include-non-interactive --all <thread_id>` 交互式进入（或直接阅读 `.ai/runs/*.md`）；桌面端原生线程可直接打开 `codex://threads/<thread_id>`。手动改完后在 Antigravity 发一句「同步审阅 TASK-NNN」即可继续自动收敛闭环。
 
 ---
 
@@ -284,10 +285,15 @@ agy-codex-workflow/
 **Q1：安装后会影响我在 Codex 桌面端 / IDE / CLI 里的日常对话吗？**
 不会。默认安装到 Antigravity 专属的 `~/.gemini/config/skills/`，不会写入 `~/.agents/skills/` 或 `~/.codex/config.toml`。即便在已初始化的仓库里直接打开 Codex，模板 `AGENTS.md` 也明确声明仅在执行 `.ai/tasks/` 工单或受派独立审阅时启用边界约束。
 
-**Q2：如果我在 Codex 桌面端手动做完了修改，怎么触发自动同步审阅？**
+**Q2：为什么 `codex exec` 跑出来的对话在 Codex 桌面端侧边栏看不到？如何让它在桌面端可见？**
+`codex exec` 创建的会话在本地数据库中标记为非交互来源（`source = 'exec'`），Codex 桌面端侧边栏默认只展示交互式来源（如桌面端新建的 `vscode` 会话），因此会自动隐藏 `exec` 线程。
+- **查看已有 `exec` 会话**：在终端运行 `codex resume --include-non-interactive --all <thread_id>`（不加 ID 可打开官方交互选择器），或直接阅读 `.ai/runs/` 下的 Markdown 报告。
+- **让后续协作在桌面端侧边栏可见**：先在 Codex 桌面端添加并打开该项目（`codex app .`），新开一条对话并把 `codex://threads/<uuid>` 发给 Antigravity；之后每轮派活/审阅都会通过 `codex exec resume <uuid>` 直接写进这条桌面端会话（必要时在桌面端切换线程刷新视图）。
+
+**Q3：如果我在 Codex 桌面端手动做完了修改，怎么触发自动同步审阅？**
 Codex 桌面端独立聊天结束后无法在后台唤醒空闲的 Antigravity 窗口；回到 Antigravity 只需发一句「同步审阅 TASK-NNN」，Antigravity 就会自动核查 `git status` / `git diff` 并启动 95% 收敛循环。
 
-**Q3：新开 Antigravity 会话后如果没有自动识别 `agy-codex-workflow` 怎么办？**
+**Q4：新开 Antigravity 会话后如果没有自动识别 `agy-codex-workflow` 怎么办？**
 在 `~/.gemini/config/skills.json` 中显式注册目录即可：
 ```json
 {
@@ -297,7 +303,7 @@ Codex 桌面端独立聊天结束后无法在后台唤醒空闲的 Antigravity �
 }
 ```
 
-**Q4：如果想用回之前的 Python 调度脚本版怎么办？**
+**Q5：如果想用回之前的 Python 调度脚本版怎么办？**
 本仓库通过 Git tag 完整保留了 v2 Python 版：
 ```bash
 git checkout v2.0.0-py
