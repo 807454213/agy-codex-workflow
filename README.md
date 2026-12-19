@@ -1,34 +1,34 @@
 # agy-codex-workflow
 
-> **Antigravity（主 Agent）+ OpenAI Codex CLI（执行 Agent）** 纯 CLI 极简双 Agent 协作工作流（v3）。
-> **零脚本、零 Python、零第三方依赖**、跨平台（Windows / macOS / Linux）、技术栈无关，**直接复用本地 `codex` CLI 登录态（ChatGPT 订阅或 API Key），且对日常 Codex 对话 0 侵入**。
+> **Antigravity（主 Agent）+ OpenAI Codex CLI（执行 & 独立审阅 Agent）** 纯 CLI 极简双 Agent 协作工作流（v3.1）。
+> **零脚本、零 Python、零第三方依赖**、跨平台（Windows / macOS / Linux）、技术栈无关，**支持两边做完后自动同步与双向审阅收敛（直至达成 ≥ 95% 一致），直接复用本地 `codex` CLI 登录态且对日常 Codex 对话 0 侵入**。
 
 ## 项目介绍
 
-**`agy-codex-workflow`** 是一套面向日常工程开发的**跨模型双 Agent 协作协议与 Antigravity Skill**。它把 **Antigravity** 与 **OpenAI Codex CLI** 按各自优势明确分工：
+**`agy-codex-workflow`** 是一套面向日常工程开发的**跨模型双 Agent 协作协议与 Antigravity Skill**。它把 **Antigravity** 与 **OpenAI Codex CLI** 按各自优势明确分工，并内置**双向自动同步与 95% 一致性审阅闭环**：
 
-- **Antigravity 做主控与审美担当**：负责需求对齐、架构规划、任务拆解、**前端页面与 UI/UX 设计**、**简单快改**，以及最终基于真实 `git diff` 的独立验收。
-- **Codex CLI 做重型工程执行**：负责后端服务、核心逻辑与算法、多文件重构、CLI/脚本工具、接口联调与自动化测试，严格在工单允许的文件白名单内施工。
+- **Antigravity 做主控与审美担当**：负责需求对齐、架构规划、任务拆解、**前端页面与 UI/UX 设计**、**极小快改**，以及对 Codex 产出的独立验收。
+- **Codex CLI 做重型工程执行与独立只读审阅**：负责后端服务、核心逻辑与算法、多文件重构、CLI/脚本工具、接口联调与自动化测试；同时在 Antigravity 完成前端 UI/架构/非极小改动后，以只读沙箱独立审阅并打分。
 
 ### 为什么做成纯 CLI 极简版？
 
 在同时使用多个 AI 编程工具时，常见 4 个痛点：
 1. **单模型通吃效率低**：让偏工程的模型画前端 UI 往往审美一般；让主对话直接改大段多文件代码又容易拉长上下文、增加跑偏风险。
-2. **纯手动跨客户端交接繁琐**：在两个客户端之间反复复制背景、改动与测试结果容易丢上下文或互相覆盖。
+2. **手动跨客户端交接与单向盲区**：人工复制改动与测试结果容易丢上下文；而且只让一方审另一方，主 Agent 自己写的前端/架构缺少独立工程交叉检验。
 3. **重型脚本/框架维护负担高**：外围包装上千行编排代码后，一旦 `codex-cli` 参数升级就要反复修脚手架，开源用户也不愿先审计大段脚本再授权运行。
-4. **缺少边界与成本控制**：开放权限下模型可能改到不该动的文件，小改动也容易默认拉满最高推理强度。
+4. **缺少边界、成本与收敛控制**：开放权限下模型可能改到不该动的文件，小改动易默认拉满最高推理，且无量化门槛的来回审阅容易死循环。
 
-`agy-codex-workflow` v3 彻底去掉了所有编排脚本，只保留 **「项目内轻量 `.ai/` 任务工单 + `SKILL.md` 规范的 3 条原生 `codex` CLI 命令」**：Antigravity 直接读写 Markdown 工单、调用原生 `codex exec / resume / review`、核查真实 `git diff`；中文需求写进工单、命令行只传纯英文短句，天然跨平台且 1 分钟即可看懂全部源码。
+`agy-codex-workflow` v3.1 彻底去掉了所有编排脚本，只保留 **「项目内轻量 `.ai/` 任务工单 + `SKILL.md` 规范的原生 `codex` CLI 命令 + 双向 100 分制 95% 收敛协议」**：中文需求、同步摘要与返工意见统一落盘工单，命令行仅通过管道传纯英文短句给 `-`，天然跨平台且 1 分钟即可看懂全部源码。
 
 > 如果你需要带 Python 自动 `.env` 哈希越界拦截与硬退出码的旧版脚本，仓库已保留标签 [`v2.0.0-py`](https://github.com/807454213/agy-codex-workflow/tree/v2.0.0-py) 供随时切回。
 
 ### 适用场景
 
 - 同时使用 **Antigravity** 与 **OpenAI Codex（ChatGPT 订阅或 API）** 的个人开发者或小团队。
-- 希望把 **规划 / 前端视觉 / 验收** 与 **重编码 / 重构 / 测试** 解耦，同时保持极低维护与学习成本。
+- 希望把 **规划 / 前端视觉 / 验收** 与 **重编码 / 重构 / 独立工程审阅** 解耦，并通过自动化双向审阅把交付质量收敛到 `≥ 95%` 一致。
 - 既有全新项目（直接复制 `.ai/` 模板），也有老仓库（标记区块无损追加规则，不覆盖原有 `GEMINI.md` / `AGENTS.md`）。
 
-### 协作流程图
+### 协作与双向 95% 收敛流程图
 
 ```text
 用户提出需求
@@ -36,17 +36,21 @@
    ▼
 Antigravity（主 Agent）── Phase 0 一次性确认理解 ──┐
    │                                              │
-   ├── 简单快改 / 前端页面与 UI/UX ──► Antigravity 直接完成
+   ├── 极小快改（typo / 1 行文案）──► Antigravity 直接完成（默认跳过双向审阅省额度）
    │
-   └── 后端 / 核心逻辑 / 多文件重构 / 测试
-          │  写 .ai/tasks/TASK-NNN.md + 调原生 codex exec [--worktree]
+   ├── 前端页面与 UI/UX / 架构 / 直接代码（Flow B）
+   │      │  Antigravity 完成改动 → 写工单「## 同步摘要」与自评
+   │      ▼
+   │   自动调只读 Codex（codex exec -s read-only）独立按 100 分制审阅 git diff
+   │      ├── 0 未决 P0/P1 且双方均 ≥ 95 ──► 自动签收（.ai/review.md + done）
+   │      └── 未达标 ──► Antigravity 修复 → codex exec resume 增量复审（最多 3 轮，停滞熔断）
+   │
+   └── 后端 / 核心逻辑 / 多文件重构 / 测试（Flow A）
+          │  写 .ai/tasks/TASK-NNN.md → 调原生 codex exec [--worktree]
           ▼
-       Codex CLI（codex exec / resume / review）
-          │  -o 输出 UTF-8 交付摘要 + 记录 thread_id（随时可手动接管）
-          ▼
-       Antigravity 独立核查真实 git status / git diff & 复跑关键验证
-          ├── 通过 ──► 写入 .ai/review.md，工单标 done
-          └── 打回 ──► 追加「返工反馈」→ codex exec resume <thread_id>（可升档，最多 2 次熔断）
+       Codex 完成并输出「同步摘要 + 自评」→ Antigravity 同步落盘并独立核查真实 git diff 打分
+          ├── 0 未决 P0/P1 且双方均 ≥ 95 ──► 自动签收（.ai/review.md + done）
+          └── 未达标 ──► 追加「## 返工反馈」→ codex exec resume 同线程修复复审（最多 3 轮，停滞熔断）
 ```
 
 ---
@@ -54,13 +58,17 @@ Antigravity（主 Agent）── Phase 0 一次性确认理解 ──┐
 ## 核心特性
 
 - **真正零依赖、全透明**：整个仓库仅 12 个纯文本文件，0 行 Python / PowerShell 脚本，原生命令一眼可见。
-- **清晰且务实的分工**：Antigravity 负责需求确认、规划拆单、**前端页面与 UI/UX 设计**、**简单快改**和独立验收；Codex 负责后端、算法、多文件重构、CLI/脚本、接口联调与测试。
-- **动手前一次性确认门禁**：每项需求开工前确认一次目标、非目标、假设、分工与推理档位；确认后连续推进，仅在范围扩大、推翻 ADR 或触发返工熔断时再打断。
-- **4 档推理分层 & 返工升档**：每次派发显式传 `-c model_reasoning_effort=low|medium|high|ultra`（默认 `medium`），避免小任务误吃 `config.toml` 的最高档位；返工可动态升档。
-- **中文零乱码方案**：所有中文需求与返工意见均写入 `.ai/tasks/TASK-NNN-*.md`，命令行仅传简短纯英文指令，彻底绕开 Windows PowerShell 5.1 编码与引号转义坑。
-- **随时手动接管**：记录 `codex_thread_id` 后，随时可用 `codex resume <thread_id>` 或 `codex://threads/<thread_id>` 切回 Codex 桌面端/IDE 继续。
-- **老项目无损接入 & 可升级**：`GEMINI.md` / `AGENTS.md` 通过 `<!-- AGY-CODEX-WORKFLOW:START/END -->` 标记区块追加，后续升级仅原地替换区块内容。
-- **对日常 Codex 对话 0 影响**：安装到 Antigravity 专属全局目录 `~/.gemini/config/skills/`（不污染 `~/.agents/skills/`），且模板 `AGENTS.md` 仅在执行 `.ai/tasks/` 工单时启用边界约束。
+- **双向自动同步 + 95% 一致性收敛**：无论哪边完成非极小改动，都会自动同步摘要至工单并由另一方基于真实 `git diff` 独立按 100 分制审阅，循环收敛直至 `0 未决 P0/P1 且双方均 ≥ 95`（极小单点快改默认跳过省额度）。
+- **防死循环、防玄学打分与防审美互撕**：
+  - 统一 5 维度 100 分制 + `P0/P1` 一票否决。
+  - 领域裁决权分离：前端视觉/审美由 Antigravity 拍板，Codex 不对纯审美发 `P0/P1` 阻断；工程/算法以实测证据为准。
+  - **增量复审**：第 2 轮起只复核上一轮未关闭项与新增 diff，防止凭空加戏。
+  - **硬性熔断**：最多自动往返 **3 轮**，若分数停滞不升则提前熔断（`blocked`），汇总分歧交由用户裁决。
+- **动手前一次性确认门禁**：每项需求开工前确认一次目标、非目标、假设、分工与推理档位；确认后自动走完派发与双向收敛循环。
+- **4 档推理分层 & 返工升档**：每次派发显式传 `-c model_reasoning_effort=low|medium|high|ultra`（默认 `medium`），返工可动态升档。
+- **中文零乱码 & 防非交互阻塞**：中文写入工单，纯英文短句通过管道传给 `-`，避开 Windows PowerShell 5.1 编码坑及非 TTY stdin 阻塞。
+- **随时手动接管 & 老项目无损接入**：持久化 `codex_thread_id` / `review_thread_id`；`GEMINI.md` / `AGENTS.md` 用 `<!-- AGY-CODEX-WORKFLOW:START/END -->` 标记区块追加与升级。
+- **对日常 Codex 对话 0 影响**：安装到 Antigravity 专属全局目录 `~/.gemini/config/skills/`（不污染 `~/.agents/skills/`），且模板 `AGENTS.md` 仅在执行工单或受派审阅时生效。
 
 ---
 
@@ -154,27 +162,42 @@ rm "$HOME/.gemini/config/skills/agy-codex-workflow"
 
 ---
 
+## 双向 95% 审阅收敛协议
+
+### 100 分评审维度与通过条件
+
+| 维度 | 满分 | 核查重点 |
+|---|---|---|
+| 需求契合度 | 30 | 是否完整覆盖目标、实施要求与验收标准 |
+| 正确性与边界 | 25 | 逻辑正确性、空值/异常处理、安全与回归风险 |
+| 范围与架构合规 | 15 | 是否遵守 `allowed_paths`、`forbidden_paths` 与已确认 ADR |
+| 验证充分性 | 15 | `verify_commands` / 测试是否真实执行并如实汇报 |
+| 工程与视觉质量 | 15 | 代码清晰可维护性，或前端布局/交互/视觉完成度 |
+
+- **分级标准**：`P0`（阻断：安全/数据丢失/构建破坏/越界）、`P1`（必改：功能 Bug/需求遗漏/测试失败/严重交互或可访问性缺陷）、`P2`（建议）、`nit`（风格偏好）。
+- **达成 95% 一致条件**：**`0` 个未决 `P0`/`P1`**，且 **执行方自评 `≥ 95` 且审阅方独立评分 `≥ 95`**。
+- **熔断机制**：最多自动往返 **3 轮**；若第 2 轮起分数无提升或同一分歧来回拉锯，立即暂停（`blocked`）交由用户终裁。
+
+---
+
 ## 角色分工与推理档位
 
 ### 角色分工
 
-| 任务类型 | 负责方（`owner`） | 说明 |
-|---|---|---|
-| 需求确认、规划拆单、ADR 决策 | Antigravity | 维护 `.ai/brief.md`、`.ai/decisions.md`、`.ai/tasks/` |
-| 简单、可快速完成的小改动 | Antigravity | 文案、配置、文档、一眼改完的单文件小修，无需派发 Codex |
-| **前端页面设计与 UI/UX 实现** | Antigravity | 布局、配色排版、组件样式、交互动效与响应式细节 |
-| 后端/核心业务、算法、多文件重构 | Codex | 严格按工单 `allowed_paths` 编码与自测 |
-| CLI/脚本、接口联调逻辑、测试套件 | Codex | 除非工单明确授权，不擅自改动既有前端视觉样式 |
-| 独立代码审查与最终验收 | Antigravity | 基于真实 `git status` / `git diff` 与关键测试命令，记录 `.ai/review.md` |
+| 任务类型 | 负责方（`owner`） | 双向 95% 审阅 | 说明 |
+|---|---|---|---|
+| 需求确认、规划拆单、ADR 决策 | Antigravity | 按需 | 维护 `.ai/brief.md`、`.ai/decisions.md`、`.ai/tasks/` |
+| 极小单点快改（typo / 1 行文案） | Antigravity | 默认跳过 | 直接改完，省额度 |
+| **前端页面设计与 UI/UX 实现** | Antigravity | **自动（Codex 只读审阅）** | 视觉审美由 Antigravity 拍板，Codex 审交互/性能/a11y/代码缺陷 |
+| 后端/核心业务、算法、多文件重构 | Codex | **自动（Antigravity 独立审阅）** | 严格按工单 `allowed_paths` 编码与自测 |
+| CLI/脚本、接口联调逻辑、测试套件 | Codex | **自动（Antigravity 独立审阅）** | 除非工单明确授权，不擅自改动既有前端视觉样式 |
 
 ### 4 档推理选型（`-c model_reasoning_effort=...`）
 
-默认由 Antigravity 在开工确认阶段按复杂度选定，每次调用显式传入：
-
 | 档位 | 参数值 | 适用场景 |
 |---|---|---|
-| `fast` | `low` | 模板化改动、简单工具函数、常规单测、轻量只读二审 |
-| `standard` *(默认)* | `medium` | 常规功能/接口开发、普通 Bug 修复、单模块任务 |
+| `fast` | `low` | 模板化改动、简单工具函数、常规单测、轻量快审 |
+| `standard` *(默认)* | `medium` | 常规功能/接口开发、普通 Bug 修复、标准双向审阅 |
 | `deep` | `high` | 跨多文件重构、并发/状态机、复杂联调或较难排查的问题 |
 | `ultra` | `ultra` | 核心算法、极难定位的根因排查、高风险底层改动 |
 
@@ -182,26 +205,32 @@ rm "$HOME/.gemini/config/skills/agy-codex-workflow"
 
 ---
 
-## 3 条原生 CLI 核心命令
+## 原生 CLI 核心命令
 
-日常派活、返工与二审由 Antigravity 直接调用原生 `codex` CLI，无需任何包装脚本：
+### Flow A：Codex 执行 → 自动同步 → Antigravity 审阅收敛
 
 ```powershell
-# 1. 派活（中文要求先写入 .ai/tasks/TASK-001-<slug>.md；纯英文短句通过管道传给 -，防编码坑与非交互 stdin 阻塞）
-"Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-<slug>.md. Respect allowed_paths/forbidden_paths, run verify_commands, and report changed files, check results, risks, and any out-of-scope requests." | codex exec -C . --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-last.md - > .ai/runs/TASK-001.jsonl
+# 1. 派活（中文要求先写入 .ai/tasks/TASK-001-<slug>.md；纯英文短句通过管道传给 -）
+"Read AGENTS.md, .ai/brief.md, and execute .ai/tasks/TASK-001-<slug>.md. Respect allowed_paths/forbidden_paths, run verify_commands, and output a structured sync summary with: status, self-score (0-100 across the 5 rubric dimensions), changed files, verification results, risks, and any out-of-scope requests." | codex exec -C . --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-r1.md - > .ai/runs/TASK-001-r1.jsonl
 
-# 2. 同线程返工续聊（先将意见追加至工单「## 返工反馈」，thread_id 取自上面 .jsonl 首行 thread.started）
-"Read the latest rework feedback section in .ai/tasks/TASK-001-<slug>.md, fix the issues within allowed_paths, re-run verify_commands, and summarize results." | codex exec resume <thread_id> --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=high --json -o .ai/runs/TASK-001-resume-1.md - > .ai/runs/TASK-001-resume-1.jsonl
-
-# 3. 可选只读二审（Codex 独立上下文）
-codex exec review --uncommitted -c sandbox_mode=read-only -c model_reasoning_effort=low -o .ai/runs/TASK-001-review.md
+# 2. 未达 95% 时同线程返工续聊（意见先写入工单「## 返工反馈」，thread_id 取自 .jsonl 首行）
+"Read the latest rework feedback section in .ai/tasks/TASK-001-<slug>.md, fix all open P0/P1 issues within allowed_paths, re-run verify_commands, and output an updated sync summary with your revised 0-100 self-score." | codex exec resume <codex_thread_id> --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort=high --json -o .ai/runs/TASK-001-r2.md - > .ai/runs/TASK-001-r2.jsonl
 ```
 
-> macOS / Linux（bash / zsh）下把管道左侧改为 `printf '%s\n' "..." | codex exec ... -` 即可。
+### Flow B：Antigravity 执行 → 自动同步 → Codex 只读审阅收敛
+
+```powershell
+# 1. 第 1 轮只读独立审阅（Antigravity 先把改动与自评写入工单「## 同步摘要」）
+"Read AGENTS.md, .ai/brief.md, .ai/tasks/TASK-001-<slug>.md, and inspect real git status and git diff. Perform an independent read-only review using the 100-point rubric (Requirements 30, Correctness 25, Scope/ADR 15, Verification 15, Quality 15). Respect Antigravity's visual/UI aesthetic authority (only raise P0/P1 on real bugs, broken UX/a11y, perf, or scope/logic defects). Output: total score (0-100) with dimension breakdown, numbered P0/P1/P2/nit findings with file:line, and verdict (CONSENSUS_PASS or CHANGES_REQUESTED)." | codex exec -C . -s read-only -c approval_policy=never -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-review-r1.md - > .ai/runs/TASK-001-review-r1.jsonl
+
+# 2. 未达 95% 时 Antigravity 修复并更新「## 同步摘要」，随后同线程增量复审（只核查未关闭项与新增 diff）
+"Read the updated sync summary in .ai/tasks/TASK-001-<slug>.md and inspect the new git diff. Perform an incremental read-only re-review ONLY on previously open items and newly changed lines (do not invent unrelated nits). Output updated 0-100 score, remaining open P0/P1/P2 items, and verdict." | codex exec resume <review_thread_id> -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=medium --json -o .ai/runs/TASK-001-review-r2.md - > .ai/runs/TASK-001-review-r2.jsonl
+```
+
+> macOS / Linux（bash / zsh）下把管道左侧改为 `printf '%s\n' "..." | codex exec ... -` 即可。另可用 `codex exec review --uncommitted -c sandbox_mode=read-only -c approval_policy=never -c model_reasoning_effort=low -o .ai/runs/quick-review.md` 做无工单快速 diff 审查。
 
 - **多任务并行隔离**：确保多个工单的 `allowed_paths` 严格无交集，在 `codex exec` 追加 `--worktree`；前后用 `git worktree list` 定位新 worktree，验收合并后用 `git worktree remove <path>` 清理。
-- **非 Git 目录**：追加 `--skip-git-repo-check`。
-- **手动接管**：随时可用 `codex resume <thread_id>` 或打开 `codex://threads/<thread_id>` 在 Codex 桌面端/IDE 中接手。
+- **手动接管**：随时可用 `codex resume <codex_thread_id>` 或打开 `codex://threads/<codex_thread_id>` 在 Codex 桌面端/IDE 中接手；手动改完后在 Antigravity 发一句「同步审阅 TASK-NNN」即可继续自动收敛闭环。
 
 ---
 
@@ -212,9 +241,7 @@ codex exec review --uncommitted -c sandbox_mode=read-only -c model_reasoning_eff
 | 受信任的 Git 仓库 *(默认 `open`)* | `--dangerously-bypass-approvals-and-sandbox` | `--dangerously-bypass-approvals-and-sandbox` | 全开放、零审批中断；**仅用于受信任且有 Git 管理的仓库** |
 | 敏感/生产仓库 *(推荐沙箱)* | `--approve-for-me` | `-c sandbox_mode=workspace-write -c approvals_reviewer=auto_review` | 操作系统级工作区写沙箱 + 自动审批，事前防线更可靠 |
 | 严格隔离写入 | `-s workspace-write` | `-c sandbox_mode=workspace-write` | 仅允许写入工作区 |
-| 只读检查 / 二审 | `-s read-only` | `-c sandbox_mode=read-only` | 只读检查，禁止修改文件 |
-
-> 可在目标项目的 `.ai/brief.md`「协作默认偏好」中注明该仓库默认使用 `auto-approve` 或 `workspace`，Antigravity 派单时会自动遵守。
+| 只读审阅（Flow B 固定） | `-s read-only -c approval_policy=never` | `-c sandbox_mode=read-only -c approval_policy=never` | 严格只读沙箱，零写入风险且不触发交互式审批拒绝 |
 
 ---
 
@@ -230,15 +257,15 @@ agy-codex-workflow/
 ├── .gitignore
 └── skills/
     └── agy-codex-workflow/                # 完全自包含、零脚本 Skill 包
-        ├── SKILL.md                       # Antigravity 主 Agent 运行手册
+        ├── SKILL.md                       # Antigravity 主 Agent 运行手册（v3.1）
         └── assets/
             └── project-template/          # 目标项目轻量模板
-                ├── GEMINI.md              # 含 START/END 标记区块（v3.0.0）
-                ├── AGENTS.md              # 含 START/END 标记区块 + 仅工单生效条件
+                ├── GEMINI.md              # 含 START/END 标记区块（v3.1.0）
+                ├── AGENTS.md              # 含 START/END 标记区块 + 执行/审阅双角色规范
                 └── .ai/
                     ├── brief.md           # 项目目标、约束与默认偏好
                     ├── decisions.md       # 架构决策记录（ADR）
-                    ├── review.md          # 独立验收日志
+                    ├── review.md          # 独立验收与一致率日志
                     └── tasks/
                         └── TASK-TEMPLATE.md
 ```
@@ -248,9 +275,12 @@ agy-codex-workflow/
 ## 常见问题（FAQ）
 
 **Q1：安装后会影响我在 Codex 桌面端 / IDE / CLI 里的日常对话吗？**
-不会。默认安装到 Antigravity 专属的 `~/.gemini/config/skills/`，不会写入 `~/.agents/skills/` 或 `~/.codex/config.toml`。即便在已初始化的仓库里直接打开 Codex，模板 `AGENTS.md` 也明确声明仅在执行 `.ai/tasks/` 工单时启用边界约束。
+不会。默认安装到 Antigravity 专属的 `~/.gemini/config/skills/`，不会写入 `~/.agents/skills/` 或 `~/.codex/config.toml`。即便在已初始化的仓库里直接打开 Codex，模板 `AGENTS.md` 也明确声明仅在执行 `.ai/tasks/` 工单或受派独立审阅时启用边界约束。
 
-**Q2：新开 Antigravity 会话后如果没有自动识别 `agy-codex-workflow` 怎么办？**
+**Q2：如果我在 Codex 桌面端手动做完了修改，怎么触发自动同步审阅？**
+Codex 桌面端独立聊天结束后无法在后台唤醒空闲的 Antigravity 窗口；回到 Antigravity 只需发一句「同步审阅 TASK-NNN」，Antigravity 就会自动核查 `git diff` 并启动 95% 收敛循环。
+
+**Q3：新开 Antigravity 会话后如果没有自动识别 `agy-codex-workflow` 怎么办？**
 在 `~/.gemini/config/skills.json` 中显式注册目录即可：
 ```json
 {
@@ -259,9 +289,6 @@ agy-codex-workflow/
   ]
 }
 ```
-
-**Q3：为什么 `.ai/runs/` 不提交到 Git？**
-`.ai/runs/` 存放每次运行的 `.jsonl` 事件流与 `-o` 交付摘要，偏临时审计日志，建议加入 `.gitignore`；`.ai/*.md` 与 `.ai/tasks/*.md` 则推荐随 Git 跟踪。
 
 **Q4：如果想用回之前的 Python 调度脚本版怎么办？**
 本仓库通过 Git tag 完整保留了 v2 Python 版：
